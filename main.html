@@ -6,7 +6,7 @@
 <title>Шахматы</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -76,53 +76,78 @@ try { tg.setHeaderColor('#4a342a'); tg.setBackgroundColor('#241813'); } catch (e
 const user = tg.initDataUnsafe.user;
 const $ = id => document.getElementById(id);
 const game = new Chess();
-let conn, color = 'w', selected, last, botOn = false, engine, thinking = null;
+let color = 'w', selected, last, botOn = false, engine, thinking = null;
 
 $('logo').src = PIECES.wN;
 $('me').textContent = 'ID: ' + (user?.id ?? 'открой через Telegram');
 if (user?.first_name) $('name').textContent = user.first_name;
 if (user?.id === OWNER_ID) $('bot').hidden = false;
 const say = t => $('status').textContent = t;
-const PREFIX = 'tgchess-k7q-';
+// Связь через WebSocket (MQTT): работает и там, где нет WebRTC
+let net, topic, peerId, live = false, round = 0, waitTimer;
+const netId = Math.random().toString(36).slice(2);
+const send = (t, extra) => net.publish(topic, JSON.stringify({from: netId, t, ...extra}), {qos: 1});
+const sendState = () => send('state', {round, moves: game.history()});
 
-$('create').onclick = () => {
-  const code = String(Math.floor(100000 + Math.random() * 900000));
-  const peer = new Peer(PREFIX + code);
+function connect(code, host) {
+  net?.end(true);
+  clearTimeout(waitTimer);
+  topic = 'tgchess-k7q/' + code;
   say('Подключаюсь…');
-  peer.on('open', () => { $('num').textContent = code; $('invite').hidden = false; say('Ждём друга…'); });
-  peer.on('connection', c => { if (!conn) { color = 'w'; setup(c); } });
-  peer.on('error', e => say('Ошибка: ' + e.type));
-};
+  net = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {will: {topic, payload: JSON.stringify({from: netId, t: 'bye'}), qos: 1}});
+  net.on('connect', () => net.subscribe(topic, {qos: 1}, err => {
+    if (err) return say('Ошибка подключения');
+    if (live) { send('sync'); sendState(); update(); }
+    else if (host) { $('num').textContent = code; $('invite').hidden = false; say('Ждём друга…'); }
+    else send('hello');
+  }));
+  net.on('message', (_, raw) => onMessage(JSON.parse(raw), host));
+  net.on('offline', () => say('Нет связи, пробую снова…'));
+  if (!host) waitTimer = setTimeout(() => {
+    if (!live) { net.end(true); say('Не получилось. Проверь код и попробуй снова.'); }
+  }, 10000);
+}
+
+function onMessage(d, host) {
+  if (d.from === netId) return;
+  if (host && d.t === 'hello' && (!peerId || peerId === d.from)) {
+    peerId = d.from; send('welcome', {to: d.from}); start('w'); return;
+  }
+  if (!host && d.t === 'welcome' && d.to === netId) {
+    peerId = d.from; clearTimeout(waitTimer); start('b'); return;
+  }
+  if (d.from !== peerId) return;
+  if (d.t === 'bye') say('Соперник отключился');
+  if (d.t === 'sync') { sendState(); update(); }
+  if (d.t === 'state' && (d.round > round || (d.round === round && d.moves.length > game.history().length))) {
+    round = d.round; game.reset(); last = selected = null;
+    d.moves.forEach(m => last = game.move(m));
+    update();
+  }
+}
+
+function start(c) {
+  color = c; live = true;
+  $('lobby').hidden = true; $('play').hidden = false;
+  $('youImg').src = PIECES[color + 'K'];
+  $('foeImg').src = PIECES[(color === 'w' ? 'b' : 'w') + 'K'];
+  update();
+}
+
+$('create').onclick = () => connect(String(Math.floor(100000 + Math.random() * 900000)), true);
 $('copy').onclick = () => navigator.clipboard.writeText($('num').textContent).then(() => $('copy').textContent = 'Скопировано');
 $('join').onclick = () => {
-  const peer = new Peer();
-  say('Подключаюсь…');
-  peer.on('open', () => { color = 'b'; setup(peer.connect(PREFIX + $('code').value.trim(), {reliable: true})); });
-  peer.on('error', () => say('Не получилось. Проверь код и попробуй снова.'));
+  const code = $('code').value.trim();
+  if (code.length !== 6) return say('Введи 6 цифр кода');
+  connect(code, false);
 };
-
-function setup(c) {
-  conn = c;
-  c.on('open', () => {
-    $('lobby').hidden = true; $('play').hidden = false;
-    $('youImg').src = PIECES[color + 'K'];
-    $('foeImg').src = PIECES[(color === 'w' ? 'b' : 'w') + 'K'];
-    update();
-  });
-  c.on('data', d => {
-    if (d.reset) { game.reset(); last = selected = null; }
-    else if (game.turn() !== color) last = game.move(d) || last;
-    update();
-  });
-  c.on('close', () => say('Соперник отключился'));
-}
 
 function move(from, to) {
   if (game.turn() !== color) return false;
   const m = game.move({from, to, promotion: 'q'});
   if (!m) return false;
   last = m; selected = null;
-  conn.send({from, to, promotion: 'q'});
+  sendState();
   update();
   return true;
 }
@@ -142,7 +167,7 @@ function draw() {
     if (i % 8 === 0) el.innerHTML += `<span class="r">${8 - y}</span>`;
     if (i >= 56) el.innerHTML += `<span class="f">${'abcdefgh'[x]}</span>`;
     el.onclick = () => {
-      if (!conn?.open) return;
+      if (!live) return;
       if (selected && move(selected, sq)) return;
       selected = p && p.color === color ? sq : null;
       draw();
@@ -163,7 +188,7 @@ function update() {
   if (mine) tg.HapticFeedback?.impactOccurred('light');
   think();
 }
-$('again').onclick = () => { game.reset(); last = selected = null; conn.send({reset: true}); update(); };
+$('again').onclick = () => { round++; game.reset(); last = selected = null; sendState(); update(); };
 
 async function loadEngine() {
   const code = await (await fetch('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')).text();
@@ -180,7 +205,7 @@ async function loadEngine() {
   };
 }
 function think() {
-  if (!botOn || !engine || thinking || !conn?.open || game.game_over() || game.turn() !== color) return;
+  if (!botOn || !engine || thinking || !live || game.game_over() || game.turn() !== color) return;
   thinking = game.fen();
   engine.postMessage('position fen ' + thinking);
   engine.postMessage('go movetime 1500');
