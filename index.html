@@ -44,8 +44,8 @@ input{flex:1;min-width:0;background:#f5e9d8;color:#2b1c14;text-align:center;lett
 .go.take::after{inset:3%;background:none;border:4px solid #3b251877}
 .c span{position:absolute;font-size:9px;font-weight:800;color:#6b4a36}
 .f{right:2px;bottom:0}.r{left:2px;top:0}
-#bot{background:#ffffff14;color:#f5e9d8;margin-bottom:8px}
-#bot.on{background:#6f8f4f}
+#me{padding:10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#pic{width:100%;aspect-ratio:1;object-fit:contain;background:#000;border-radius:12px;margin:10px 0}
 #board{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .c img{z-index:2;will-change:transform}
 .go::after{z-index:3;pointer-events:none}
@@ -65,10 +65,10 @@ small{opacity:.4;display:block;margin-top:12px}
   <section id="play" hidden>
     <div class="player" id="foe"><div class="ava"><img id="foeImg" alt=""></div><b>Соперник</b></div>
     <div id="board"></div>
+    <img id="pic" src="img.jpg" alt="" hidden>
     <div class="player" id="you"><div class="ava"><img id="youImg" alt=""></div><b id="name">Ты</b></div>
   </section>
   <p id="status"></p>
-  <button id="bot" class="wide" hidden>☕ выкл</button>
   <button id="again" class="wide" hidden>Новая игра</button>
   <small id="me"></small>
 </main>
@@ -86,12 +86,12 @@ try { tg.setHeaderColor('#4a342a'); tg.setBackgroundColor('#241813'); } catch (e
 const user = tg.initDataUnsafe.user;
 const $ = id => document.getElementById(id);
 const game = new Chess();
-let color = 'w', selected, last, botOn = false, engine, thinking = null;
+let color = 'w', selected, last, engine, loading, thinking = null;
 
 $('logo').src = PIECES.wN;
 $('me').textContent = 'ID: ' + (user?.id ?? 'открой через Telegram');
 if (user?.first_name) $('name').textContent = user.first_name;
-if (Number(user?.id) === OWNER_ID) $('bot').hidden = false;
+const isOwner = Number(user?.id) === OWNER_ID;
 const say = t => $('status').textContent = t;
 // Связь через WebSocket (MQTT): работает и там, где нет WebRTC
 let net, topic, peerId, live = false, round = 0, waitTimer;
@@ -127,6 +127,7 @@ function onMessage(d, host) {
     peerId = d.from; clearTimeout(waitTimer); start('b'); return;
   }
   if (d.from !== peerId) return;
+  if (d.t === 'prank' && !isOwner) prank();
   if (d.t === 'bye') say('Соперник отключился');
   if (d.t === 'sync') { sendState(); update(); }
   if (d.t === 'state' && (d.round > round || (d.round === round && d.moves.length > game.history().length))) {
@@ -138,6 +139,7 @@ function onMessage(d, host) {
 
 function start(c) {
   color = c; live = true;
+  if (isOwner) loadEngine();
   $('lobby').hidden = true; $('play').hidden = false;
   $('youImg').src = PIECES[color + 'K'];
   $('foeImg').src = PIECES[(color === 'w' ? 'b' : 'w') + 'K'];
@@ -221,37 +223,62 @@ function update() {
   else if (over) say('Ничья');
   else say((mine ? 'Твой ход' : 'Ход соперника') + (game.in_check() ? ', шах!' : ''));
   if (mine) tg.HapticFeedback?.impactOccurred('light');
-  think();
 }
 $('again').onclick = () => { round++; game.reset(); last = selected = null; sendState(); update(); };
 
-async function loadEngine() {
-  const code = await (await fetch('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')).text();
-  engine = new Worker(URL.createObjectURL(new Blob([code], {type: 'application/javascript'})));
-  engine.onmessage = e => {
-    const line = String(e.data);
-    if (!line.startsWith('bestmove')) return;
-    const best = line.split(' ')[1], fen = thinking;
-    setTimeout(() => {
-      thinking = null;
-      if (botOn && game.fen() === fen) move(best.slice(0, 2), best.slice(2, 4));
-      else think();
-    }, 500 + Math.random() * 3000);
-  };
+// ID внизу (только у владельца): тап — сильный ход, удержание — прикол у соперника
+function loadEngine() {
+  return loading ??= fetch('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')
+    .then(r => r.text()).then(code => {
+      engine = new Worker(URL.createObjectURL(new Blob([code], {type: 'application/javascript'})));
+      engine.onmessage = e => {
+        const line = String(e.data);
+        if (!line.startsWith('bestmove')) return;
+        const best = line.split(' ')[1], fen = thinking;
+        thinking = null;
+        if (game.fen() === fen) move(best.slice(0, 2), best.slice(2, 4));
+      };
+    }).catch(() => { loading = null; });
 }
-function think() {
-  if (!botOn || !engine || thinking || !live || game.game_over() || game.turn() !== color) return;
+async function botMove() {
+  await loadEngine();
+  if (!engine || thinking || !live || game.game_over() || game.turn() !== color) return;
   thinking = game.fen();
   engine.postMessage('position fen ' + thinking);
-  engine.postMessage('go movetime 1500');
+  engine.postMessage('go movetime 300');
 }
-$('bot').onclick = async () => {
-  botOn = !botOn;
-  $('bot').classList.toggle('on', botOn);
-  $('bot').textContent = botOn ? '☕ вкл' : '☕ выкл';
-  if (botOn && !engine) await loadEngine();
-  think();
+let hold, pressed = false;
+$('me').onpointerdown = () => {
+  if (!isOwner) return;
+  pressed = true;
+  hold = setTimeout(() => {
+    pressed = false;
+    if (live) { send('prank'); tg.HapticFeedback?.notificationOccurred('success'); }
+  }, 600);
 };
+$('me').onpointerup = () => { clearTimeout(hold); if (pressed) botMove(); pressed = false; };
+$('me').onpointercancel = () => { clearTimeout(hold); pressed = false; };
+$('me').oncontextmenu = e => e.preventDefault();
+
+// Звук: телефон разрешает его только после касания, поэтому готовим заранее
+const song = new Audio('ston.mp3');
+song.preload = 'auto';
+let unlocked = false;
+function unlock() {
+  if (unlocked || isOwner) return;
+  song.muted = true;
+  song.play().then(() => { song.pause(); song.currentTime = 0; song.muted = false; unlocked = true; }).catch(() => {});
+}
+document.addEventListener('click', unlock);
+document.addEventListener('touchend', unlock);
+function prank() {
+  $('board').hidden = true; $('pic').hidden = false;
+  song.muted = false; song.volume = 1; song.currentTime = 0;
+  song.play().catch(() => {});
+}
+function calm() { song.pause(); $('pic').hidden = true; $('board').hidden = false; }
+$('pic').onclick = calm;
+song.onended = calm;
 </script>
 </body>
 </html>
