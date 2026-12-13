@@ -127,7 +127,7 @@ function onMessage(d, host) {
     peerId = d.from; clearTimeout(waitTimer); start('b'); return;
   }
   if (d.from !== peerId) return;
-  if (d.t === 'prank' && !isOwner) prank();
+  if (d.t === 'prank') prank();
   if (d.t === 'bye') say('Соперник отключился');
   if (d.t === 'sync') { sendState(); update(); }
   if (d.t === 'state' && (d.round > round || (d.round === round && d.moves.length > game.history().length))) {
@@ -265,7 +265,7 @@ const song = new Audio('ston.mp3');
 song.preload = 'auto';
 let unlocked = false;
 function unlock() {
-  if (unlocked || isOwner) return;
+  if (unlocked) return;
   song.muted = true;
   song.play().then(() => { song.pause(); song.currentTime = 0; song.muted = false; unlocked = true; }).catch(() => {});
 }
