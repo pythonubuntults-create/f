@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Шахматы</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<style>
+body{margin:0;background:#1f2a24;color:#eee8da;font:16px system-ui,sans-serif;text-align:center;padding:12px}
+button,input{font:inherit;padding:10px 14px;border-radius:8px;border:0;margin:4px}
+button{background:#c9a45c;color:#1f2a24}
+input{width:120px;text-align:center}
+#board{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,440px);margin:12px auto}
+.c{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:min(10vw,42px);background:#e8ddc0;user-select:none}
+.d{background:#7d9471}
+.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
+.b{color:#111}
+.s{box-shadow:inset 0 0 0 4px #c9a45c}
+.m{box-shadow:inset 0 0 0 4px #4a86c5}
+#bot{display:none;background:transparent;font-size:20px;opacity:.5}
+#bot.on{opacity:1;background:#46594c}
+small{opacity:.5}
+</style>
+</head>
+<body>
+<div id="lobby">
+  <button id="create">Создать игру</button><br>
+  <input id="code" placeholder="Код" inputmode="numeric"><button id="join">Войти</button>
+</div>
+<p id="status"></p>
+<div id="board"></div>
+<button id="again" hidden>Новая игра</button>
+<button id="bot">♞</button><br>
+<small id="me"></small>
+
+<script>
+const OWNER_ID = 123456789; // ← замени на свой Telegram ID
+
+const tg = window.Telegram.WebApp; tg.ready(); tg.expand();
+const myId = tg.initDataUnsafe.user?.id;
+const $ = id => document.getElementById(id);
+const game = new Chess();
+let conn, color = 'w', selected, last, botOn = false, engine, thinking = null;
+
+$('me').textContent = 'Твой ID: ' + (myId ?? 'открой через Telegram');
+if (myId === OWNER_ID) $('bot').style.display = 'inline-block';
+
+const say = t => $('status').textContent = t;
+const PREFIX = 'tgchess-k7q-';
+
+$('create').onclick = () => {
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const peer = new Peer(PREFIX + code);
+  say('Подключаюсь…');
+  peer.on('open', () => say('Код для друга: ' + code));
+  peer.on('connection', c => { if (!conn) { color = 'w'; setup(c); } });
+  peer.on('error', e => say('Ошибка: ' + e.type));
+};
+
+$('join').onclick = () => {
+  const peer = new Peer();
+  say('Подключаюсь…');
+  peer.on('open', () => { color = 'b'; setup(peer.connect(PREFIX + $('code').value.trim(), {reliable: true})); });
+  peer.on('error', () => say('Не получилось. Проверь код и попробуй снова.'));
+};
+
+function setup(c) {
+  conn = c;
+  c.on('open', () => { $('lobby').hidden = true; update(); });
+  c.on('data', d => {
+    if (d.reset) { game.reset(); last = null; }
+    else if (game.turn() !== color) last = game.move(d) || last;
+    update();
+  });
+  c.on('close', () => say('Соперник отключился'));
+}
+
+function move(from, to) {
+  if (game.turn() !== color) return false;
+  const m = game.move({from, to, promotion: 'q'});
+  if (!m) return false;
+  last = m; selected = null;
+  conn.send({from, to, promotion: 'q'});
+  update();
+  return true;
+}
+
+function draw() {
+  const b = $('board'); b.innerHTML = '';
+  const glyph = {p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'};
+  for (let i = 0; i < 64; i++) {
+    const n = color === 'w' ? i : 63 - i;
+    const sq = 'abcdefgh'[n % 8] + (8 - Math.floor(n / 8));
+    const p = game.get(sq), el = document.createElement('div');
+    el.className = 'c' + ((n % 8 + Math.floor(n / 8)) % 2 ? ' d' : '');
+    if (p) { el.textContent = glyph[p.type] + '\uFE0E'; el.classList.add(p.color); }
+    if (last && (sq === last.from || sq === last.to)) el.classList.add('m');
+    if (sq === selected) el.classList.add('s');
+    el.onclick = () => {
+      if (!conn?.open) return;
+      if (selected && move(selected, sq)) return;
+      selected = p && p.color === color ? sq : null;
+      draw();
+    };
+    b.appendChild(el);
+  }
+}
+
+function update() {
+  draw();
+  $('again').hidden = !game.game_over();
+  if (game.in_checkmate()) say(game.turn() === color ? 'Мат. Ты проиграл' : 'Мат! Ты выиграл');
+  else if (game.game_over()) say('Ничья');
+  else say((game.turn() === color ? 'Твой ход' : 'Ход соперника') + (game.in_check() ? ', шах' : ''));
+  think();
+}
+
+$('again').onclick = () => { game.reset(); last = null; conn.send({reset: true}); update(); };
+
+// Бот (только у владельца)
+async function loadEngine() {
+  const code = await (await fetch('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')).text();
+  engine = new Worker(URL.createObjectURL(new Blob([code], {type: 'application/javascript'})));
+  engine.onmessage = e => {
+    const line = String(e.data);
+    if (!line.startsWith('bestmove')) return;
+    const best = line.split(' ')[1], fen = thinking;
+    // пауза, чтобы ход выглядел человеческим
+    setTimeout(() => {
+      thinking = null;
+      if (botOn && game.fen() === fen) move(best.slice(0, 2), best.slice(2, 4));
+      else think();
+    }, 500 + Math.random() * 3000);
+  };
+}
+
+function think() {
+  if (!botOn || !engine || thinking || !conn?.open || game.game_over() || game.turn() !== color) return;
+  thinking = game.fen();
+  engine.postMessage('position fen ' + thinking);
+  engine.postMessage('go movetime 1500');
+}
+
+$('bot').onclick = async () => {
+  botOn = !botOn;
+  $('bot').classList.toggle('on', botOn);
+  if (botOn && !engine) await loadEngine();
+  think();
+};
+
+draw();
+</script>
+</body>
+</html>
