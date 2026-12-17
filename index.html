@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Рыбалка 3D</title>
+<meta name="claude:search" content="Трёхмерная рыбалка от первого лица, рассчитанная на Telegram Mini App. Игрок сидит в лодке и осматривается, платит за каждый заброс виртуальными монетами (демо-пополнение), вываживает рыбу, продаёт улов или выпускает ради кармы. Пять локаций на карте, магазин удочек и спиннингов за жемчуг, 3D-модели рыб и снастей. RTP 95%.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Для Telegram на своём хостинге добавь перед игрой: <script src="https://telegram.org/js/telegram-web-app.js"></script> -->
+<style>
+:root{--panel:#f6f1e7;--ink:#10252d;--muted:#5d7580;--line:#d6ccb8;--card:#fff;--btn:#c4780a;--on-btn:#fff;--bad:#b3261e;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--panel:#12262e;--ink:#e9f2f1;--muted:#92acb5;--line:#27424d;--card:#1a3540;--btn:#f2b84b;--on-btn:#1b1405;--bad:#ff8a80}}
+:root[data-theme="dark"]{--panel:#12262e;--ink:#e9f2f1;--muted:#92acb5;--line:#27424d;--card:#1a3540;--btn:#f2b84b;--on-btn:#1b1405;--bad:#ff8a80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#0c1f26;font:15px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;color:var(--ink);overscroll-behavior:none}
+#app{position:relative;height:100%;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;background:var(--btn);color:var(--on-btn);cursor:pointer}
+button:disabled{opacity:.5}
+button:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.top{position:absolute;top:calc(8px + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px));left:8px;right:8px;display:flex;gap:6px;pointer-events:none}
+.chip{display:flex;gap:6px;align-items:center;background:rgba(12,31,38,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;padding:6px 12px;border-radius:999px;font-weight:700;border:1px solid rgba(255,255,255,.14)}
+.chip.loc{margin-left:auto;font-weight:600}
+.bot{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 10px 10px;pointer-events:none}
+#msg{background:rgba(12,31,38,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;padding:7px 14px;border-radius:14px;text-align:center;max-width:94%}
+#msg:empty{visibility:hidden}
+#fight{width:min(340px,92%);background:rgba(12,31,38,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:8px 12px;border-radius:14px;color:#fff;font-size:.8rem}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden;margin:2px 0 6px}
+.bar i{display:block;height:100%;width:0;background:#6fd09a}
+#act{pointer-events:auto;min-width:240px;padding:12px 26px;border-radius:20px;font-size:1.2rem;display:flex;flex-direction:column;align-items:center;line-height:1.2;box-shadow:0 6px 24px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none;touch-action:none}
+#act small{font-weight:500;opacity:.8;font-size:.78rem}
+nav{pointer-events:auto;display:flex;width:100%;max-width:460px;background:rgba(12,31,38,.74);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:20px;padding:4px;border:1px solid rgba(255,255,255,.12)}
+nav button{flex:1;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:16px;font-size:1.25rem;line-height:1.2}
+nav button span{font-size:.7rem;font-weight:600;opacity:.85}
+nav button:active{background:rgba(255,255,255,.14)}
+#toast{position:absolute;top:calc(60px + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(12,31,38,.9);color:#fff;border-radius:18px;padding:8px 16px 8px 8px;border:1px solid rgba(255,255,255,.2);animation:pop .3s ease-out;white-space:nowrap}
+#toast img{width:84px;height:84px}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-12px)}}
+.ov{position:absolute;inset:0;background:rgba(3,10,14,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--panel);width:min(560px,100%);max-height:86%;overflow:auto;border-radius:22px 22px 0 0;padding:0 14px calc(14px + env(safe-area-inset-bottom,0px));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sheet,#toast{animation:none}}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:12px 0 8px;font-size:1.15rem;position:sticky;top:0;background:var(--panel);z-index:1}
+#ovx{background:var(--card);color:var(--ink);padding:6px 12px;border-radius:999px}
+.muted{color:var(--muted);font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center}
+.card.row{flex-direction:row;text-align:left;gap:10px;margin-bottom:8px}
+.card img{width:100%;max-width:150px;aspect-ratio:1;object-fit:contain}
+.card.row img{width:76px;height:76px}
+.grow{flex:1}
+.b{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.b button{padding:6px 9px;font-size:.78rem}
+.wide{width:100%}
+.packs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0 14px}
+table{width:100%;border-collapse:collapse;font-size:.85rem;margin:6px 0 10px}
+td,th{padding:5px 4px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <header class="top">
+    <div class="chip"><span>🪙</span><b id="coins">0</b></div>
+    <div class="chip"><span>◌</span><b id="pearls">0</b></div>
+    <div class="chip loc" id="locn"></div>
+  </header>
+  <div class="bot">
+    <div id="msg"></div>
+    <div id="fight" hidden>
+      <div>Дистанция до лодки</div><div class="bar"><i id="bp"></i></div>
+      <div>Натяжение лески</div><div class="bar"><i id="bt"></i></div>
+    </div>
+    <button id="act"><b id="al">Забросить</b><small id="as"></small></button>
+    <nav>
+      <button data-k="map">🗺<span>Карта</span></button>
+      <button data-k="inv">🐟<span>Улов <i id="cnt">0</i></span></button>
+      <button data-k="shop">🎣<span>Магазин</span></button>
+      <button data-k="cash">💰<span>Касса</span></button>
+    </nav>
+  </div>
+  <div id="toast" hidden></div>
+  <div class="ov" id="ov" hidden><div class="sheet"><div class="ph"><b id="ovt"></b><button id="ovx" aria-label="Закрыть">✕</button></div><div id="ovb"></div></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const TG = typeof window !== 'undefined' && window.Telegram && window.Telegram.WebApp;
+// рыба: имя, minКг, maxКг, цена за кг (до нормировки), сила 0..1, вес выпадения, цвет спины, цвет брюха, длина, высота, флаги
+// флаги: s полосы, p пятна, b рострум, v парус, w усы, f плоская, g свечение, q кальмар
+const LOCS = [
+ {name:'Лесной пруд', need:0, cost:10, sky:0x6fb4e8, fog:0xcfe6ee, water:0x2d6a60, hill:[0x6b8f3f,0x3f7a35,0x7a7a66], hills:12, trees:110, tree:0x2c5a30, sun:0xfff1c9, wave:.3, map:[80,345],
+  fish:[['Карась',.3,1.4,40,.3,50,0xb98b3c,0xe8cf8a,2,1.3,''],['Окунь',.2,1.1,55,.4,30,0x5f8a38,0xe8e4a6,2.2,1.1,'s'],['Плотва',.1,.8,35,.3,15,0x9fb4c0,0xf0f4f6,2.2,.9,''],['Золотой карась',1,3,220,.6,5,0xffc22e,0xfff0a8,2.3,1.4,'g']]},
+ {name:'Тихая река', need:300, cost:25, sky:0x7fb8e0, fog:0xd6e4e6, water:0x3a7a88, hill:[0x7a8a46,0x4b6e3a,0x8a826e], hills:22, trees:130, tree:0x244d2e, sun:0xffe8b8, wave:.45, map:[250,290],
+  fish:[['Голавль',.5,2.5,70,.45,45,0x7f8b58,0xeae8d2,2.7,1,''],['Форель',.4,3,110,.55,32,0x93a566,0xf4d8c8,2.7,.9,'p'],['Щука',1,7,90,.65,18,0x587a38,0xd8d4a0,3.6,.8,'p'],['Сом',8,30,60,.85,5,0x4a4a3f,0xbab59c,3.6,1.1,'w']]},
+ {name:'Горное озеро', need:1500, cost:70, sky:0x5aa0dc, fog:0xc4dcea, water:0x1f5f86, hill:[0x6a7a50,0x56684a,0x9a968a], hills:40, trees:90, tree:0x2a4a36, sun:0xfff4d6, wave:.5, map:[95,205],
+  fish:[['Лещ',.8,4,100,.5,42,0xa9a58a,0xece4bc,2.3,1.8,''],['Судак',1,6,140,.6,33,0x7a8a6a,0xe2e2c4,3.1,.9,'s'],['Налим',1,5,160,.65,18,0x6a5a38,0xcbb47c,3.3,.8,'pw'],['Осётр',6,25,120,.9,7,0x6b6f75,0xd8d0b8,4.2,.9,'b']]},
+ {name:'Океан', need:6000, cost:200, sky:0x4aa6e8, fog:0xbfe0f4, water:0x0f6fa0, hill:[0xd8c590,0x6b9a52,0x8a8a7a], hills:6, trees:12, tree:0x3a7a3a, sun:0xfff8e0, wave:.9, map:[265,150],
+  fish:[['Макрель',.5,2,180,.5,45,0x3a7a9a,0xdce6ea,2.7,.9,'s'],['Дорадо',1,5,200,.6,30,0xd9b84a,0x8ab0c0,2.7,1.5,''],['Тунец',10,60,130,.85,18,0x2a4a7a,0xdfe6ee,3.5,1.4,''],['Марлин',40,180,110,.95,7,0x2f5f9a,0xe8eef5,4.2,1.2,'bv']]},
+ {name:'Арктика', need:20000, cost:500, sky:0x9ab8d8, fog:0xe4eef6, water:0x2a5878, hill:[0xeaf2f8,0xdfe9f2,0xc8d6e4], hills:32, trees:60, tree:0xcfe0e8, sun:0xffffff, wave:.35, map:[150,60],
+  fish:[['Нерка',2,6,250,.65,42,0xc23a30,0xe8e0d0,2.7,.95,''],['Палтус',5,40,230,.8,33,0x6a6048,0xefe8d8,3,2,'f'],['Зубатка',3,15,300,.8,18,0x5a5a62,0xc8c8cc,3.1,.95,'s'],['Гигантский кальмар',20,150,200,.95,7,0xb04a5a,0xf0c8c8,3,1.5,'q']]}
+];
+const FD = {}; LOCS.forEach(L => L.fish.forEach(f => FD[f[0]] = f));
+
+// ---------- экономика ----------
+// PC: шанс, что заброс закончится уловом. RTP: доля цены заброса, возвращаемая в среднем.
+// Масштаб цен m подбирается так, чтобы PC * E[цена улова] = RTP * цена заброса.
+// kg = min + (max - min) * U^1.6, поэтому E[kg] = min + (max - min) / 2.6
+const PC = .85, RTP = .95;
+LOCS.forEach(L => {
+  const tw = L.fish.reduce((a, f) => a + f[5], 0);
+  L.ev = L.fish.reduce((a, f) => a + f[5] / tw * f[3] * (f[1] + (f[2] - f[1]) / 2.6), 0);
+  L.m = RTP * L.cost / (PC * L.ev);
+});
+function pick(L) {
+  let u = Math.random() * L.fish.reduce((a, f) => a + f[5], 0), i = 0;
+  for (; i < L.fish.length - 1 && u >= L.fish[i][5]; i++) u -= L.fish[i][5];
+  const f = L.fish[i], kg = Math.round((f[1] + (f[2] - f[1]) * Math.pow(Math.random(), 1.6)) * 10) / 10;
+  return {n:f[0], kg, price:Math.round(kg * f[3] * L.m * 100) / 100, s:f[4]};
+}
+// снасти: p цена в жемчуге, b множитель скорости клёва, r множитель скорости вываживания
+const R = [
+ {n:'Бамбуковая удочка', p:0, b:1, r:1, c1:0xc9a45a, c2:0x6b4426, c3:0x8a8f94, len:1.8},
+ {n:'Спиннинг «Скаут»', p:20, b:1.15, r:1.15, c1:0x2f7a4a, c2:0x1e1e22, c3:0xb0b8c0, len:1.9},
+ {n:'Карбон «Страйк»', p:80, b:1.35, r:1.35, c1:0x1c1f26, c2:0x3a6ea5, c3:0x3a6ea5, len:2},
+ {n:'Титан «Гром»', p:250, b:1.6, r:1.6, c1:0xb9c2cc, c2:0xe07a1f, c3:0xe07a1f, len:2},
+ {n:'Нептун Про', p:800, b:1.9, r:1.9, c1:0x0f4f7a, c2:0x14c8b4, c3:0x14c8b4, len:2.1, glow:1},
+ {n:'Золотой Левиафан', p:2500, b:2.3, r:2.3, c1:0xe0b040, c2:0x5a1a1a, c3:0xffd45a, len:2.1, glow:1}
+];
+let S = {coins:200, pearls:0, turn:0, karma:0, inv:[], loc:0, ul:1, rod:0, rods:[0], spent:0, caught:0};
+try { const j = JSON.parse(localStorage.getItem('fish_save2')); if (j && typeof j === 'object') S = Object.assign(S, j); } catch (e) {}
+const save = () => { try { localStorage.setItem('fish_save2', JSON.stringify(S)); } catch (e) {} };
+const fmt = x => Math.round(x).toLocaleString('ru-RU');
+const f1 = x => x >= 1000 ? fmt(x) : (Math.round(x * 10) / 10).toLocaleString('ru-RU');
+// жемчуг: 10% от цены проданной рыбы, карма добавляет до +10%. На монеты и RTP это не влияет.
+const rate = () => .1 + Math.min(10, S.karma) * .01;
+
+// ---------- 3D ----------
+const renderer = new THREE.WebGLRenderer({canvas: $('gl'), antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, 1, .1, 700);
+camera.rotation.order = 'YXZ'; camera.position.set(0, 1.7, 0); scene.add(camera);
+const world = new THREE.Group(); scene.add(world);
+const amb = new THREE.AmbientLight(0xffffff, .65), sunL = new THREE.DirectionalLight(0xffffff, .85);
+sunL.position.set(150, 120, -200); scene.add(amb, sunL);
+
+// удочка, леска, поплавок
+let rod; const TIP = new THREE.Vector3();
+const bobber = new THREE.Group();
+const bb = new THREE.Mesh(new THREE.SphereGeometry(.13, 12, 10), new THREE.MeshPhongMaterial({color:0xe53935}));
+const bt = new THREE.Mesh(new THREE.SphereGeometry(.08, 10, 8), new THREE.MeshPhongMaterial({color:0xffffff}));
+bt.position.y = .12; bobber.add(bb, bt); bobber.visible = false; scene.add(bobber);
+const lineG = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const line = new THREE.Line(lineG, new THREE.LineBasicMaterial({color:0xffffff, transparent:true, opacity:.75}));
+line.frustumCulled = false; line.visible = false; scene.add(line);
+
+let water, boat, waveA = .4;
+const W = (x, z, t) => waveA * (Math.sin(x * .15 + t * 1.2) * .5 + Math.sin(z * .2 + t * .9) * .4 + Math.sin((x + z) * .07 + t * .5) * .6);
+function hgt(x, z, L) {
+  const r = Math.hypot(x, z), e = Math.min(1, Math.max(0, (r - 62) / 48));
+  const n = Math.sin(x * .045 + 1) * Math.cos(z * .05) + .6 * Math.sin(x * .11 + z * .07) + .4 * Math.sin(z * .13 - x * .02);
+  return -3 + e * (4 + (n + 2) * L.hills * .5);
+}
+function build() {
+  const L = LOCS[S.loc]; waveA = L.wave;
+  while (world.children.length) { const o = world.children.pop(); o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); }
+  scene.fog = new THREE.Fog(L.fog, 40, 240); renderer.setClearColor(L.fog);
+  sunL.color.set(L.sun);
+  // небо
+  const sg = new THREE.SphereGeometry(450, 24, 16), sp = sg.attributes.position, sc = new Float32Array(sp.count * 3);
+  const top = new THREE.Color(L.sky), hor = new THREE.Color(L.fog), c = new THREE.Color();
+  for (let i = 0; i < sp.count; i++) { c.copy(hor).lerp(top, Math.min(1, Math.max(0, sp.getY(i) / 300))); sc.set([c.r, c.g, c.b], i * 3); }
+  sg.setAttribute('color', new THREE.BufferAttribute(sc, 3));
+  world.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({vertexColors:true, side:THREE.BackSide, fog:false, depthWrite:false})));
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(14, 16, 12), new THREE.MeshBasicMaterial({color:L.sun, fog:false}));
+  sun.position.set(150, 120, -200).setLength(380); world.add(sun);
+  for (let i = 0; i < 10; i++) {
+    const g = new THREE.Group();
+    for (let j = 0; j < 4; j++) { const m = new THREE.Mesh(new THREE.SphereGeometry(10 + Math.random() * 8, 8, 6), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.8, fog:false})); m.position.set(j * 13 - 20, Math.random() * 4, Math.random() * 6); m.scale.y = .45; g.add(m); }
+    const a = Math.random() * 6.28; g.position.set(Math.cos(a) * 280, 80 + Math.random() * 50, Math.sin(a) * 280); world.add(g);
+  }
+  // берега
+  const tg = new THREE.PlaneGeometry(440, 440, 72, 72); tg.rotateX(-Math.PI / 2);
+  const tp = tg.attributes.position, tc = new Float32Array(tp.count * 3), c0 = new THREE.Color(L.hill[0]), c1 = new THREE.Color(L.hill[1]), c2 = new THREE.Color(L.hill[2]);
+  for (let i = 0; i < tp.count; i++) {
+    const h = hgt(tp.getX(i), tp.getZ(i), L); tp.setY(i, h);
+    const t = Math.min(1, Math.max(0, h / Math.max(4, L.hills * .7)));
+    (t < .5 ? c.copy(c0).lerp(c1, t * 2) : c.copy(c1).lerp(c2, (t - .5) * 2)); tc.set([c.r, c.g, c.b], i * 3);
+  }
+  tg.setAttribute('color', new THREE.BufferAttribute(tc, 3)); tg.computeVertexNormals();
+  world.add(new THREE.Mesh(tg, new THREE.MeshLambertMaterial({vertexColors:true})));
+  // деревья
+  if (L.trees) {
+    const im = new THREE.InstancedMesh(new THREE.ConeGeometry(2, 7, 7), new THREE.MeshLambertMaterial({color:0xffffff}), L.trees), d = new THREE.Object3D(), base = new THREE.Color(L.tree);
+    let n = 0, tries = 0;
+    while (n < L.trees && tries++ < 3000) {
+      const a = Math.random() * 6.28, r = 66 + Math.random() * 110, x = Math.cos(a) * r, z = Math.sin(a) * r, h = hgt(x, z, L);
+      if (h < .5 || h > L.hills * .9) continue;
+      const s = .8 + Math.random() * 1.2; d.position.set(x, h + 3.2 * s, z); d.scale.set(s, s, s); d.updateMatrix(); im.setMatrixAt(n, d.matrix);
+      im.setColorAt(n, c.copy(base).offsetHSL(0, 0, (Math.random() - .5) * .08)); n++;
+    }
+    im.count = n; world.add(im);
+  }
+  for (let i = 0; i < 30; i++) {
+    const a = Math.random() * 6.28, r = 58 + Math.random() * 70, x = Math.cos(a) * r, z = Math.sin(a) * r, h = hgt(x, z, L);
+    if (h < -.6) continue;
+    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(1 + Math.random() * 2.2), new THREE.MeshLambertMaterial({color:0x7d7a74}));
+    m.position.set(x, h, z); m.rotation.set(Math.random() * 3, Math.random() * 3, 0); world.add(m);
+  }
+  // вода
+  const wg = new THREE.PlaneGeometry(500, 500, 48, 48); wg.rotateX(-Math.PI / 2);
+  water = new THREE.Mesh(wg, new THREE.MeshPhongMaterial({color:L.water, shininess:90, specular:0xaabbcc, transparent:true, opacity:.93}));
+  world.add(water);
+  // лодка
+  boat = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(1.8, .5, 3.4), new THREE.MeshLambertMaterial({color:0x6b4426})); hull.position.y = -.1;
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.5, .08, .5), new THREE.MeshLambertMaterial({color:0x8a5a33})); seat.position.set(0, .25, .3);
+  boat.add(hull, seat); world.add(boat);
+  hud();
+}
+
+// ---------- рыбалка ----------
+if (TG) { try { TG.ready(); TG.expand(); if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); TG.setHeaderColor('#0c1f26'); TG.setBackgroundColor('#0c1f26'); } catch (e) {} }
+const buzz = t => { try { if (!TG) return; if (t === 'success' || t === 'error') TG.HapticFeedback.notificationOccurred(t); else TG.HapticFeedback.impactOccurred(t || 'light'); } catch (e) {} };
+
+// ---------- 3D-модели ----------
+const mat = (c, em) => new THREE.MeshPhongMaterial({color:c, shininess:50, emissive:em || 0, emissiveIntensity:.45});
+function makeRod(d) {
+  const g = new THREE.Group(), L = d.len, M = (geo, c, em) => new THREE.Mesh(geo, mat(c, em));
+  const blank = M(new THREE.CylinderGeometry(.005, .014, L, 8), d.c1, d.glow ? d.c2 : 0); blank.position.y = L / 2;
+  const grip = M(new THREE.CylinderGeometry(.022, .022, .34, 10), d.c2); grip.position.y = .17;
+  const seat = M(new THREE.CylinderGeometry(.027, .027, .07, 10), d.c3); seat.position.y = .46;
+  const reel = M(new THREE.CylinderGeometry(.045, .045, .05, 14), d.c3); reel.rotation.z = Math.PI / 2; reel.position.set(.045, .46, 0);
+  const knob = M(new THREE.SphereGeometry(.014, 8, 6), 0xdddddd); knob.position.set(.085, .46, 0);
+  g.add(blank, grip, seat, reel, knob);
+  for (let i = 1; i <= 5; i++) {
+    const y = .5 + i * (L - .6) / 5.5, q = new THREE.Mesh(new THREE.TorusGeometry(.012, .002, 6, 10), new THREE.MeshBasicMaterial({color:0xd8d8d8}));
+    q.rotation.x = Math.PI / 2; q.position.set(.026 - .009 * y / L, y, 0); g.add(q);
+  }
+  return g;
+}
+function makeFish(f) {
+  const c1 = f[6], c2 = f[7], L = f[8], H = f[9], x = f[10], g = new THREE.Group(), has = k => x.indexOf(k) >= 0;
+  const M = (geo, c, em) => new THREE.Mesh(geo, mat(c, em));
+  const eye = (px, py, pz, r) => { const e = M(new THREE.SphereGeometry(r, 8, 6), 0xffffff), q = M(new THREE.SphereGeometry(r * .55, 8, 6), 0x111111); e.position.set(px, py, pz); q.position.set(px + r * .35, py, pz + Math.sign(pz) * r * .35); g.add(e, q); };
+  if (has('q')) {
+    const man = M(new THREE.ConeGeometry(.6, 2.4, 16), c1, c1); man.rotation.z = Math.PI / 2; man.position.x = -.2;
+    const head = M(new THREE.SphereGeometry(.5, 14, 10), c2); head.position.x = 1.05; g.add(man, head);
+    eye(1.15, .15, .38, .16); eye(1.15, .15, -.38, .16);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, t = M(new THREE.CylinderGeometry(.025, .08, 1.4, 6), c2); t.rotation.z = -Math.PI / 2; t.position.set(1.75, Math.cos(a) * .28, Math.sin(a) * .28); g.add(t); }
+    for (const s of [-1, 1]) { const fin = M(new THREE.ConeGeometry(.35, .6, 6), c2); fin.rotation.z = Math.PI / 2; fin.scale.z = .2; fin.position.set(-1.1, 0, s * .5); g.add(fin); }
+    return g;
+  }
+  const Wd = has('f') ? H * .16 : H * .5, geo = new THREE.SphereGeometry(1, 22, 16); geo.scale(L / 2, H / 2, Wd / 2);
+  const pa = geo.attributes.position, col = new Float32Array(pa.count * 3), C1 = new THREE.Color(c1), C2 = new THREE.Color(c2), c = new THREE.Color();
+  for (let i = 0; i < pa.count; i++) {
+    const px = pa.getX(i), py = pa.getY(i), pz = pa.getZ(i), n = py / (H / 2);
+    c.copy(C2).lerp(C1, Math.min(1, Math.max(0, (n + .35) / .9)));
+    if (has('s') && n > -.2 && Math.sin(px / L * 26) > .5) c.multiplyScalar(.55);
+    if (has('p') && Math.sin(px * 13 + py * 17 + pz * 11) > .82) c.multiplyScalar(.5);
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.add(new THREE.Mesh(geo, new THREE.MeshPhongMaterial({vertexColors:true, shininess:70, emissive:has('g') ? c1 : 0, emissiveIntensity:.35})));
+  const tail = M(new THREE.ConeGeometry(H * .5, L * .3, 10), c2); tail.rotation.z = -Math.PI / 2; tail.scale.z = .2; tail.position.x = -L * .6;
+  const dl = has('v') ? H * 1.1 : H * .55, dor = M(new THREE.ConeGeometry(H * .3, dl, 6), c2); dor.scale.z = .15; dor.position.set(-L * .05, H / 2 + dl / 2 - H * .12, 0);
+  g.add(tail, dor);
+  for (const s of [-1, 1]) {
+    const pf = M(new THREE.ConeGeometry(H * .18, L * .2, 5), c2); pf.rotation.z = Math.PI / 2; pf.scale.z = .2; pf.position.set(L * .12, -H * .25, s * Wd * .5); g.add(pf);
+    eye(L * .36, H * .12, s * Wd * .42, H * .09);
+    if (has('w')) { const w = M(new THREE.CylinderGeometry(.015, .015, H * .6, 4), 0x222222); w.rotation.set(s * .6, 0, Math.PI / 2); w.position.set(L / 2 - .05, -H * .15, s * Wd * .45); g.add(w); }
+  }
+  if (has('b')) { const bill = M(new THREE.ConeGeometry(H * .07, L * .42, 6), 0x333a44); bill.rotation.z = -Math.PI / 2; bill.position.x = L * .67; g.add(bill); }
+  return g;
+}
+// картинки-превью: общий маленький рендерер, результат кэшируется
+let TR, TS, TC; const thumbs = {};
+function thumb(key, obj) {
+  if (thumbs[key]) return thumbs[key];
+  if (!TR) {
+    TR = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true}); TR.setSize(192, 192); TS = new THREE.Scene();
+    const l = new THREE.DirectionalLight(0xffffff, .95); l.position.set(2, 3, 4); TS.add(new THREE.AmbientLight(0xffffff, .75), l); TC = new THREE.PerspectiveCamera(30, 1, .1, 100);
+  }
+  const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()), d = Math.max(s.x, s.y, s.z) * 2.2;
+  obj.position.sub(c); TS.add(obj); TC.position.set(d * .15, d * .12, d); TC.lookAt(0, 0, 0); TR.render(TS, TC); TS.remove(obj);
+  return thumbs[key] = TR.domElement.toDataURL();
+}
+const fishImg = n => thumbs['f' + n] || thumb('f' + n, (() => { const o = makeFish(FD[n]); o.rotation.y = -.45; return o; })());
+const rodImg = i => thumbs['r' + i] || thumb('r' + i, (() => { const o = makeRod(R[i]); o.rotation.z = -.95; return o; })());
+function equip(i) {
+  if (rod) camera.remove(rod);
+  S.rod = i; const d = R[i]; rod = makeRod(d); rod.rotation.x = -Math.PI / 2 + .35; rod.position.set(.28, -.32, -.35); camera.add(rod);
+  TIP.set(.28, -.32 + d.len * .34, -.35 - d.len * .94); save();
+}
+
+// ---------- ход рыбалки ----------
+// Исход заброса (рыба, не клюнуло или сорвалась) выпадает при броске, вываживание его не меняет.
+let st = 'idle', tmr = 0, fl = 0, reel = false, lock = 0, p = 0, ten = 0, force = 0, ft = 0, fk = 0, fish = null, plan = null, miss = '', esc = 0, time = 0, yaw = 0, pitch = -.12, cur = 'map';
+const land = new THREE.Vector3(), from = new THREE.Vector3();
+let msgT; function say(t) { $('msg').textContent = t; clearTimeout(msgT); if (t) msgT = setTimeout(() => $('msg').textContent = '', 4500); }
+const LABEL = {idle:'Забросить', cast:'Бросок…', wait:'Смотать', bite:'Подсечь!', fight:'Тяни (держи)'};
+function setSt(s) {
+  st = s; $('al').textContent = LABEL[s]; $('as').textContent = s === 'idle' ? '−' + LOCS[S.loc].cost + ' монет' : '';
+  $('act').disabled = s === 'cast'; $('fight').hidden = s !== 'fight'; if (s === 'idle') { bobber.visible = false; line.visible = false; }
+}
+function tip() { camera.updateMatrixWorld(); return camera.localToWorld(TIP.clone()); }
+function hook(auto) {
+  fish = plan || pick(LOCS[S.loc]); p = 10; ten = 15; force = 0; ft = 0; fk = 0; lock = 0; reel = false; setSt('fight'); buzz('medium');
+  say((auto ? 'Автоподсечка! ' : 'Есть! ') + 'Тяни и отпускай по натяжению');
+}
+function act(down) {
+  if (!$('ov').hidden) return;
+  if (!down) { reel = false; return; }
+  const L = LOCS[S.loc];
+  if (st === 'idle') {
+    if (S.coins < L.cost) { say('Не хватает монет: заброс стоит ' + L.cost); openSheet('cash'); return; }
+    S.coins -= L.cost; S.spent += L.cost; save(); hud();
+    plan = Math.random() < PC ? pick(L) : null; miss = plan ? '' : (Math.random() < .5 ? 'nb' : 'esc'); esc = 30 + Math.random() * 50;
+    land.set(-Math.sin(yaw) * 22, 0, -Math.cos(yaw) * 22); from.copy(tip()); fl = 0; bobber.visible = line.visible = true; setSt('cast'); say(''); buzz('light');
+  } else if (st === 'wait') { setSt('idle'); say('Леска смотана (заброс потрачен)'); }
+  else if (st === 'bite') hook(false);
+  else if (st === 'fight') reel = true;
+}
+function update(dt) {
+  time += dt;
+  if (st === 'cast') {
+    fl += dt / .9; const u = Math.min(1, fl);
+    bobber.position.lerpVectors(from, land, u); bobber.position.y = from.y * (1 - u) + 4 * Math.sin(u * Math.PI) + W(land.x, land.z, time) * u;
+    if (u >= 1) { setSt('wait'); tmr = (2 + Math.random() * 5) / R[S.rod].b; say('Ждём поклёвку…'); }
+  } else if (st === 'wait' || st === 'bite') {
+    bobber.position.set(land.x, W(land.x, land.z, time) + .05, land.z); tmr -= dt;
+    if (st === 'wait' && tmr <= 0) {
+      if (miss === 'nb') { setSt('idle'); say('Рыба не пошла. Заброс потрачен'); }
+      else { setSt('bite'); tmr = 2.5; say('Клюёт! Подсекай!'); buzz('heavy'); }
+    } else if (st === 'bite') { bobber.position.y -= .18 - Math.sin(time * 30) * .03; if (tmr <= 0) hook(true); }
+  } else if (st === 'fight') {
+    const d = R[S.rod];
+    fk -= dt; if (fk <= 0) { fk = .6 + Math.random() * .8; ft = Math.random() < .35 ? Math.random() * fish.s * 1.25 : Math.random() * fish.s * .5; }
+    force += (ft - force) * Math.min(1, dt * 6); if (lock > 0) lock -= dt;
+    if (reel && lock <= 0) { p += 13 * d.r * (1.15 - fish.s * .5) * (1 - force * .7) * dt; ten += (22 + force * 60) * dt; } else { ten -= 40 * dt; p -= force * 7 * dt; }
+    if (ten >= 100) { ten = 70; lock = 1.2; buzz('heavy'); say('Перегруз! Отпусти кнопку'); }
+    ten = Math.max(0, ten); p = Math.max(0, p);
+    const k = 1 - Math.min(1, p / 100);
+    bobber.position.set(land.x * k, W(land.x * k, land.z * k, time) + .05 + Math.sin(time * 25) * .03 * force, land.z * k);
+    $('bp').style.width = Math.min(100, p) + '%'; $('bt').style.width = ten + '%'; $('bt').style.background = ten > 75 ? '#ff6b5e' : '#ffd45a';
+    if (!plan && miss === 'esc' && p >= esc) { setSt('idle'); say('Сошла с крючка… Заброс потрачен'); buzz('error'); }
+    else if (p >= 100) { S.inv.push(fish); S.caught += fish.price; save(); setSt('idle'); hud(); toast(fish); buzz('success'); }
+  }
+  if (line.visible) { const a = lineG.attributes.position, t0 = tip(); a.setXYZ(0, t0.x, t0.y, t0.z); a.setXYZ(1, bobber.position.x, bobber.position.y, bobber.position.z); a.needsUpdate = true; }
+  const wp = water.geometry.attributes.position;
+  for (let i = 0; i < wp.count; i++) wp.setY(i, W(wp.getX(i), wp.getZ(i), time));
+  wp.needsUpdate = true; if ((time * 30 | 0) % 2 === 0) water.geometry.computeVertexNormals();
+  const by = W(0, 0, time) * .8; boat.position.y = by; camera.position.y = 1.7 + by;
+  camera.rotation.y = yaw; camera.rotation.x = pitch;
+}
+let last = 0;
+function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; update(dt); renderer.render(scene, camera); requestAnimationFrame(frame); }
+function resize() { const a = $('app'); renderer.setSize(a.clientWidth, a.clientHeight, false); camera.aspect = a.clientWidth / a.clientHeight; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe($('app'));
+let toastT;
+function toast(f) {
+  const t = $('toast'); t.innerHTML = '<img alt="" src="' + fishImg(f.n) + '"><div><b>' + f.n + '</b><br>' + f.kg + ' кг · ' + f1(f.price) + ' 🪙</div>'; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3800);
+}
+
+// ---------- управление ----------
+let drag = null; const G = $('gl');
+G.addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY}; G.setPointerCapture(e.pointerId); G.style.cursor = 'grabbing'; });
+G.addEventListener('pointermove', e => { if (!drag) return; yaw += (e.clientX - drag.x) * .005; pitch = Math.max(-1.1, Math.min(.7, pitch + (e.clientY - drag.y) * .005)); drag = {x:e.clientX, y:e.clientY}; });
+const endDrag = () => { drag = null; G.style.cursor = 'grab'; };
+G.addEventListener('pointerup', endDrag); G.addEventListener('pointercancel', endDrag);
+const A = $('act');
+A.addEventListener('pointerdown', e => { e.preventDefault(); act(true); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(n => A.addEventListener(n, () => act(false)));
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); act(true); } });
+document.addEventListener('keyup', e => { if (e.code === 'Space') act(false); });
+
+// ---------- интерфейс ----------
+function hud() {
+  $('coins').textContent = f1(S.coins); $('pearls').textContent = fmt(Math.floor(S.pearls)); $('locn').textContent = LOCS[S.loc].name; $('cnt').textContent = S.inv.length;
+  if (st === 'idle') $('as').textContent = '−' + LOCS[S.loc].cost + ' монет';
+}
+function earn(v, sale) {
+  S.coins += v; S.turn += v; if (sale) S.pearls += v * rate();
+  const n = LOCS.filter(l => S.turn >= l.need).length;
+  if (n > S.ul) { S.ul = n; say('Новая локация на карте: ' + LOCS[n - 1].name); }
+}
+const hx = c => '#' + c.toString(16).padStart(6, '0');
+const rng = s => () => (s = s * 16807 % 2147483647) / 2147483647;
+function blob(cx, cy, rx, ry, seed) {
+  const n = 18, P = [];
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283, k = 1 + .2 * Math.sin(a * 3 + seed) + .13 * Math.sin(a * 5 + seed * 2.3) + .07 * Math.sin(a * 8 + seed * .7); P.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]); }
+  const m = (a, b) => ((a[0] + b[0]) / 2).toFixed(1) + ',' + ((a[1] + b[1]) / 2).toFixed(1);
+  let d = 'M' + m(P[n - 1], P[0]);
+  for (let i = 0; i < n; i++) d += 'Q' + P[i][0].toFixed(1) + ',' + P[i][1].toFixed(1) + ' ' + m(P[i], P[(i + 1) % n]);
+  return d + 'Z';
+}
+const SZ = [[44, 30], [50, 32], [54, 36], [30, 22], [56, 34]];
+function mapSVG() {
+  let s = '<svg viewBox="0 0 360 420" style="width:100%;border-radius:16px;display:block"><defs>' +
+    '<linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b3d5a"/><stop offset="1" stop-color="#1b8aa5"/></linearGradient>' +
+    '<filter id="blur"><feGaussianBlur stdDeviation="6"/></filter>' +
+    '<filter id="sf"><feTurbulence type="fractalNoise" baseFrequency=".012 .035" numOctaves="3" seed="3"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.3 0 0 0 -.5"/></filter>' +
+    '<filter id="lf" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="14" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="4" seed="9" result="t"/><feDiffuseLighting in="t" surfaceScale="2" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="50"/></feDiffuseLighting><feComposite in="l" in2="d" operator="in" result="lc"/><feBlend in="d" in2="lc" mode="multiply"/></filter>' +
+    '<radialGradient id="vg"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>' +
+    LOCS.map((L, i) => '<radialGradient id="g' + i + '"><stop offset=".25" stop-color="' + hx(L.hill[1]) + '"/><stop offset="1" stop-color="' + hx(L.hill[0]) + '"/></radialGradient>').join('') +
+    '</defs><rect width="360" height="420" fill="url(#sea)"/><rect width="360" height="420" filter="url(#sf)" opacity=".35"/>' +
+    '<polyline points="' + LOCS.map(L => L.map.join(',')).join(' ') + '" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>';
+  LOCS.forEach((L, i) => {
+    const cx = L.map[0], cy = L.map[1], rx = SZ[i][0], ry = SZ[i][1], ok = S.turn >= L.need, r = rng(i * 97 + 13);
+    s += '<g data-id="' + i + '" style="cursor:' + (ok ? 'pointer' : 'not-allowed') + '">' +
+      '<path d="' + blob(cx, cy, rx + 18, ry + 18, i + 1) + '" fill="#7fe0d4" opacity=".4" filter="url(#blur)"/>' +
+      '<g filter="url(#lf)"><path d="' + blob(cx, cy, rx + 6, ry + 6, i + 1) + '" fill="#ecdcab"/><path d="' + blob(cx, cy, rx, ry, i + 1) + '" fill="url(#g' + i + ')"/></g>';
+    if (i === 0) s += '<ellipse cx="' + cx + '" cy="' + cy + '" rx="15" ry="9" fill="#3d8f9a"/>';
+    if (i === 1) s += '<path d="M' + (cx - rx) + ',' + (cy + 4) + 'Q' + (cx - 10) + ',' + (cy - 14) + ' ' + (cx + 4) + ',' + cy + 'Q' + (cx + 16) + ',' + (cy + 14) + ' ' + (cx + rx) + ',' + (cy - 6) + '" stroke="#4aa3b5" stroke-width="5" fill="none"/>';
+    if (i === 2) { s += '<ellipse cx="' + cx + '" cy="' + (cy + 6) + '" rx="16" ry="8" fill="#2a78a0"/>'; for (const k of [-24, 18, -4]) s += '<path d="M' + (cx + k) + ',' + (cy - 10) + 'l9,-16l9,16z" fill="#8d8a84"/><path d="M' + (cx + k + 5) + ',' + (cy - 20) + 'l4,-6l4,6z" fill="#fff"/>'; }
+    if (i === 4) s += '<path d="' + blob(cx - 6, cy - 4, rx * .55, ry * .5, i + 9) + '" fill="#fff" opacity=".85"/>';
+    if (i !== 4) for (let k = 0; k < (i === 3 ? 6 : 15); k++) { const a = r() * 6.28, dd = Math.sqrt(r()) * .72; s += '<circle cx="' + (cx + Math.cos(a) * rx * dd).toFixed(1) + '" cy="' + (cy + Math.sin(a) * ry * dd).toFixed(1) + '" r="' + (2.2 + r() * 1.6).toFixed(1) + '" fill="' + hx(L.tree) + '" opacity=".85"/>'; }
+    if (!ok) s += '<path d="' + blob(cx, cy, rx + 6, ry + 6, i + 1) + '" fill="#0b2a3a" opacity=".6"/>';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="10" fill="' + (i === S.loc ? '#f2b84b' : '#fff') + '" stroke="#0c1f26" stroke-width="2"/><text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" font-size="11">' + (ok ? '🎣' : '🔒') + '</text>' +
+      '<text x="' + cx + '" y="' + (cy + ry + 22) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" stroke="#0b2a3a" stroke-width="3" paint-order="stroke">' + L.name + '</text>' +
+      '<text x="' + cx + '" y="' + (cy + ry + 35) + '" text-anchor="middle" font-size="10" fill="#fff" stroke="#0b2a3a" stroke-width="2.5" paint-order="stroke">' + (ok ? (i === S.loc ? 'вы здесь · ' : '') + 'заброс ' + L.cost : 'оборот ' + fmt(L.need)) + '</text></g>';
+  });
+  return s + '<rect width="360" height="420" fill="url(#vg)" pointer-events="none"/><g transform="translate(320,372)"><circle r="20" fill="#0b2a3a" opacity=".55" stroke="#fff" stroke-opacity=".6"/><path d="M0,-17L4,0L0,17L-4,0Z" fill="#fff" opacity=".85"/><path d="M-17,0L0,-4L17,0L0,4Z" fill="#fff" opacity=".4"/><text y="-24" text-anchor="middle" font-size="10" fill="#fff">С</text></g></svg>' +
+    '<div class="muted" style="margin-top:8px">Оборот — всё, что ты заработал продажей и находками. Чем он выше, тем больше мест открыто. Нажми на остров, чтобы поплыть туда.</div>';
+}
+const sheets = {
+  map: mapSVG,
+  inv() {
+    if (!S.inv.length) return '<p class="muted">Рюкзак пуст. Забрось удочку.</p>';
+    const tot = S.inv.reduce((a, f) => a + f.price, 0);
+    return '<div class="muted">С каждой продажи рыбы ты получаешь жемчуг: ' + Math.round(rate() * 100) + '% от цены (карма даёт до +10%). Вскрыть: рыба пропадает, но с шансом 10% внутри сокровище (в среднем в 7,5 раза дороже рыбы).</div><div class="grid">' +
+      S.inv.map((f, i) => '<div class="card"><img alt="" src="' + fishImg(f.n) + '"><b>' + f.n + '</b><span class="muted">' + f.kg + ' кг · ' + f1(f.price) + ' 🪙</span><div class="b"><button data-a="sell" data-i="' + i + '">Продать</button><button class="ghost" data-a="free" data-i="' + i + '">Отпустить</button><button class="ghost" data-a="cut" data-i="' + i + '">Вскрыть</button></div></div>').join('') +
+      '</div><button class="wide" data-a="all">Продать всё за ' + f1(tot) + ' 🪙</button>';
+  },
+  shop() {
+    return '<div class="muted">Жемчуг: ' + fmt(Math.floor(S.pearls)) + ' ◌. Он выпадает с продажи рыбы и тратится только здесь. Лучше снасть: рыба клюёт быстрее и вытаскивается быстрее. Цена заброса не меняется.</div><div style="height:8px"></div>' +
+      R.map((d, i) => { const own = S.rods.indexOf(i) >= 0, on = S.rod === i; return '<div class="card row"><img alt="" src="' + rodImg(i) + '"><div class="grow"><b>' + d.n + '</b><div class="muted">Клёв ×' + d.b + ' · Вываживание ×' + d.r + '</div></div><button ' + (on || (!own && S.pearls < d.p) ? 'disabled ' : '') + 'data-' + (own ? 'eq' : 'buy') + '="' + i + '">' + (on ? 'В руках' : own ? 'Взять' : d.p + ' ◌') + '</button></div>'; }).join('');
+  },
+  cash() {
+    return '<div class="muted">Демо-режим: монеты виртуальные, деньги не списываются.</div><div class="packs">' + [100, 500, 2000, 10000].map(v => '<button data-dep="' + v + '">+' + fmt(v) + ' 🪙</button>').join('') + '</div>' +
+      '<b>Сколько стоит заброс</b><table><tr><th>Локация</th><th>Заброс</th><th>Ср. выплата</th></tr>' + LOCS.map(L => '<tr><td>' + L.name + '</td><td>' + L.cost + '</td><td>' + f1(L.cost * RTP) + '</td></tr>').join('') + '</table>' +
+      '<div class="muted">Шанс улова на заброс ' + Math.round(PC * 100) + '%. В остальных случаях рыба не пошла или сошла с крючка. Средняя выплата с учётом этого равна ' + Math.round(RTP * 100) + '% от цены заброса. Редкая рыба стоит в 8–16 раз дороже заброса.</div>' +
+      '<p class="muted">Потрачено на забросы: ' + f1(S.spent) + ' · поймано на: ' + f1(S.caught) + (S.spent ? ' · твой RTP: ' + (S.caught / S.spent * 100).toFixed(0) + '%' : '') + '</p>';
+  }
+};
+function openSheet(k) { cur = k; $('ovt').textContent = {map:'Карта', inv:'Улов', shop:'Магазин снастей', cash:'Касса (демо)'}[k]; $('ovb').innerHTML = sheets[k](); $('ov').hidden = false; reel = false; }
+const refresh = () => { if (!$('ov').hidden) $('ovb').innerHTML = sheets[cur](); };
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => openSheet(b.dataset.k));
+$('ovx').onclick = () => { $('ov').hidden = true; };
+$('ov').addEventListener('pointerdown', e => { if (e.target === $('ov')) $('ov').hidden = true; });
+$('ovb').addEventListener('click', e => {
+  const t = e.target.closest('button,[data-id]'); if (!t || t.disabled) return; const D = t.dataset;
+  if (D.id !== undefined) {
+    const i = +D.id; if (S.turn < LOCS[i].need) { say('Закрыто: нужен оборот ' + fmt(LOCS[i].need)); return; }
+    if (i !== S.loc) { if (st !== 'idle') { say('Сначала смотай удочку'); return; } S.loc = i; save(); build(); setSt('idle'); say('Ты приплыл: ' + LOCS[i].name); }
+    $('ov').hidden = true; return;
+  }
+  if (D.dep) { S.coins += +D.dep; say('Демо-пополнение: +' + fmt(D.dep) + ' монет'); buzz('success'); }
+  else if (D.buy !== undefined) { const i = +D.buy; if (S.pearls >= R[i].p) { S.pearls -= R[i].p; S.rods.push(i); equip(i); say('Куплено: ' + R[i].n); buzz('success'); } }
+  else if (D.eq !== undefined) { equip(+D.eq); say('Взял: ' + R[+D.eq].n); }
+  else if (D.a) {
+    const a = D.a, i = +D.i, f = S.inv[i];
+    if (a === 'all') { earn(S.inv.reduce((s, x) => s + x.price, 0), true); S.inv = []; }
+    else if (!f) return;
+    else if (a === 'sell') { S.inv.splice(i, 1); earn(f.price, true); }
+    else if (a === 'free') { S.inv.splice(i, 1); S.karma++; say('Рыба уплыла. Карма ' + S.karma + ': больше жемчуга с продаж'); }
+    else if (a === 'cut') {
+      S.inv.splice(i, 1);
+      if (Math.random() < .1) { const items = ['жемчужину', 'старинную монету', 'золотое кольцо', 'бутылку с картой сокровищ'], v = Math.round(f.price * (3 + Math.random() * 9) * 10) / 10; earn(v, false); say('Внутри: ' + items[Math.random() * 4 | 0] + ' на ' + f1(v) + ' монет!'); buzz('success'); }
+      else say('Внутри пусто…');
+    }
+  }
+  save(); hud(); refresh();
+});
+
+equip(S.rod); setSt('idle'); build(); resize(); requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>
