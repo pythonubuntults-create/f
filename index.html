@@ -77,15 +77,17 @@ let AC;const au=()=>{if(!AC)try{AC=new(window.AudioContext||window.webkitAudioCo
 function tone(f,d,type='sine',v=.15,f2=f){const a=au();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(f2,1),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d)}
 function noise(d,fc=800,v=.3){const a=au();if(!a)return;const n=a.sampleRate*d|0,b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();f.type='lowpass';f.frequency.value=fc;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(a.destination);s.start()}
 function clk(f,d,v){const a=au();if(!a)return;const n=a.sampleRate*d|0,b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=a.createBufferSource(),q=a.createBiquadFilter(),g=a.createGain();q.type='bandpass';q.frequency.value=f;q.Q.value=.8;g.gain.value=v*2;s.buffer=b;s.connect(q).connect(g).connect(a.destination);s.start()}
-let hum=null;
-function humStart(){const a=au();if(!a||hum)return;const t=a.currentTime,g=a.createGain(),f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=520;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13,t+.7);
-const os=[[96,'sawtooth'],[144,'sawtooth'],[192,'triangle'],[288,'triangle']].map(([fr,ty])=>{const o=a.createOscillator();o.type=ty;o.frequency.setValueAtTime(fr*.85,t);o.frequency.linearRampToValueAtTime(fr,t+1.8);o.connect(f);o.start();return o});f.connect(g).connect(a.destination);hum={a,g,os}}
-function humStop(){if(!hum)return;const{a,g,os}=hum,t=a.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.5);os.forEach(o=>o.stop(t+.6));hum=null}
+/* mp3 из папки sound/. Длительности берутся из самих файлов, числа - запасные */
+const SND={},DUR={run:4.6,ding:1.9,open:2.7,falls:6.1};
+['run','ding','open','falls'].forEach(n=>{const a=new Audio('sound/'+n+'.mp3');a.preload='auto';SND[n]=a});
+const dur=n=>{const d=SND[n].duration;return (d&&isFinite(d)?d:DUR[n])*1000};
+function sPlay(n){const a=SND[n];try{a.volume=1;a.pause();a.currentTime=0;const p=a.play();p&&p.catch&&p.catch(()=>{})}catch(_){}}
+function sStop(n,ms=0){const a=SND[n];if(!ms){a.pause();a.currentTime=0;a.volume=1;return}
+let v=1;const t=setInterval(()=>{v-=.1;if(v<=0){clearInterval(t);a.pause();a.currentTime=0;a.volume=1}else a.volume=v},ms/10)}
+let unlocked=false;
+function sUnlock(){if(unlocked)return;unlocked=true;Object.values(SND).forEach(a=>{a.muted=true;const p=a.play();const done=()=>{a.pause();a.currentTime=0;a.muted=false};if(p&&p.then)p.then(done).catch(()=>{a.muted=false});else done()})}
 const sfx={click:()=>clk(1800,.02,.25),press:()=>{clk(1400,.04,.8);tone(170,.08,'sine',.4,60);setTimeout(()=>clk(2200,.025,.35),75)},
-ding:()=>{tone(1320,.9,'sine',.2);setTimeout(()=>tone(990,1.1,'sine',.2),260)},door:()=>{noise(.9,900,.25);tone(70,.9,'sawtooth',.05,90)},
-creak:()=>{tone(90,.9,'sawtooth',.1,45);tone(97,.9,'sawtooth',.07,150)},
-snap:()=>{noise(.3,5000,.7);tone(500,.25,'sawtooth',.25,60);tone(120,.6,'square',.2,40)},fall:()=>{tone(700,2,'sine',.18,40);noise(1.8,1200,.35)},
-thud:()=>{noise(.6,300,1);tone(80,.5,'sine',.6,25)},win:()=>[523,659,880].forEach((f,i)=>setTimeout(()=>tone(f,.25,'triangle',.18),i*90))};
+win:()=>[523,659,880].forEach((f,i)=>setTimeout(()=>tone(f,.25,'triangle',.18),i*90))};
 
 /* ---- сцена ---- */
 const prMax=Math.min(devicePixelRatio||1,1.5);let pr=prMax,fA=0,fN=0,lK=-1,lastHint='',lastAng=9,arShow=null,lastAimH=0;
@@ -132,7 +134,7 @@ const lamp=new THREE.PointLight(0xfff0dc,1.5,9,2),red=new THREE.PointLight(0xff2
 lamp.position.set(0,2.2,0);red.position.set(0,2.2,.5);cl.position.set(0,2.5,-5);S.add(lamp,red,cl,new THREE.HemisphereLight(0xffffff,0x444455,.25));
 
 /* ---- игра ---- */
-let st='menu',step=0,mult=1,canP=false,px=0,pz=.8,yaw=0,pitch=0,roll=0,camH=1.65,shake=0,lightK=1,flick=0,ride=0,fall=0,crash=0,doorP=1,doorT=1,locked=false;
+let st='menu',step=0,mult=1,canP=false,px=0,pz=.8,yaw=0,pitch=0,roll=0,camH=1.65,shake=0,lightK=1,flick=0,ride=0,fall=0,crash=0,doorP=1,doorT=1,doorSpd=1.1,locked=false;
 const PP=new THREE.Vector3(1.5,1.3,-.8),vv=new THREE.Vector3(),fw=new THREE.Vector3();
 const BX=1.49;
 function btnPos(f){const cx=84+((f-1)%2)*88,cy=480-Math.floor((f-1)/2)*92;return[-.8+(cx/256-.5)*.5,1.3+(.5-cy/560)*1.1]}
@@ -152,18 +154,25 @@ BETS.forEach(b=>{const e=document.createElement('button');e.textContent='$'+b;e.
 $('start').textContent=bal<1?'Пополнить демо до $1000':'Старт '+fmt(bet)}
 function fade(c,o,t){const f=$('fade');f.style.transition='opacity '+t+'s';f.style.background=c;f.style.opacity=o}
 $('start').onclick=()=>{au();if(bal<1){setBal(1000);buildChips();return}
-sfx.click();hap('medium');setBal(bal-bet);step=0;mult=1;px=0;pz=.8;yaw=0;pitch=0;roll=0;camH=1.65;crash=0;lightK=1;flick=0;ride=0;fall=0;shake=0;red.intensity=0;doorP=1;doorT=1;canP=false;
+sUnlock();Object.keys(SND).forEach(n=>sStop(n));sfx.click();hap('medium');setBal(bal-bet);doorSpd=1.1;step=0;mult=1;px=0;pz=.8;yaw=0;pitch=0;roll=0;camH=1.65;crash=0;lightK=1;flick=0;ride=0;fall=0;shake=0;red.intensity=0;doorP=1;doorT=1;canP=false;
 disp(0,'');sign(0);fade('#000',0,.8);st='play';$('menu').classList.add('hide');updUI();try{tg.enableClosingConfirmation()}catch(_){}};
 function endRound(t){st='menu';try{tg.disableClosingConfirmation()}catch(_){}$('msg').textContent=t;$('menu').classList.remove('hide');buildChips();updUI()}
 function cashOut(){if(st==='over'||st==='menu')return;st='over';const w=Math.round(bet*mult*100)/100;setBal(bal+w);sfx.win();hapN('success');setTimeout(()=>endRound('Забрал +'+fmt(w)+' (x'+mult.toFixed(2)+')'),700)}
+const door=to=>{doorSpd=1000/dur('open');doorT=to;sPlay('open');return wait(dur('open'))};
 async function press(){if(st!=='play'||!canP)return;st='busy';au();sfx.press();hap('heavy');updUI();
-const win=await rollStep(step);await wait(500);doorT=0;sfx.door();await wait(1100);
-ride=1;humStart();disp(step,'▲');
-if(win){await wait(2300);ride=0;humStop();shake=.25;sfx.ding();hapN('success');step++;mult=M[step];disp(step,'');sign(step);await wait(350);shake=0;doorT=1;sfx.door();await wait(1000);
+const win=await rollStep(step);await wait(500);
+await door(0); // open.mp3: двери закрываются ровно за время звука
+ride=1;disp(step,'▲');sPlay('run');
+if(win){await wait(dur('run')); // run.mp3: едем
+ride=0;shake=.25;sPlay('ding');hapN('success');step++;mult=M[step];disp(step,'');sign(step);
+await wait(350);shake=0;await wait(Math.max(0,dur('ding')-350)); // ding.mp3
+await door(1); // open.mp3: двери открываются
 if(step===N)return cashOut();st='play';updUI()}
-else{await wait(1500);sfx.creak();shake=.35;flick=1;await wait(1100);
-flick=0;lightK=0;red.intensity=1;disp('','');humStop();ride=0;fall=1;shake=1.4;sfx.snap();hapN('error');setTimeout(sfx.fall,200);await wait(2000);
-fall=0;shake=1.8;crash=1;sfx.thud();hap('heavy');fade('#fff',1,0);setTimeout(()=>{$('fade').style.transition='background .9s';$('fade').style.background='#000'},60);await wait(1500);
+else{await wait(Math.min(2300,dur('run')-300)); // немного едем и обрыв
+sStop('run',300);sPlay('falls');const T=dur('falls');
+shake=.35;flick=1;await wait(T*.18); // треск, мигает свет
+flick=0;lightK=0;red.intensity=1;disp('','');ride=0;fall=1;shake=1.4;hapN('error');await wait(T*.67); // падение
+fall=0;shake=1.8;crash=1;hap('heavy');fade('#fff',1,0);setTimeout(()=>{$('fade').style.transition='background .9s';$('fade').style.background='#000'},60);await wait(T*.15+400); // удар
 st='over';endRound('Лифт сорвался! −'+fmt(bet))}}
 $('press').onclick=press;$('cash').onclick=()=>{if(st==='play'&&step>0)cashOut()};
 
@@ -192,7 +201,7 @@ const ht=hintText();if(ht!==lastHint){lastHint=ht;$('hint').textContent=ht;$('hi
 const sa=st==='play'&&!canP;if(sa!==arShow){arShow=sa;$('arrow').classList.toggle('hide',!sa)}
 if(sa){const[tx,tz]=pz<-1.3?[0,-1.4]:[BX,btnPos(step+1)[0]],dx=tx-px,dz=tz-pz,ang=Math.atan2(dx*Math.cos(yaw)-dz*Math.sin(yaw),-dx*Math.sin(yaw)-dz*Math.cos(yaw));if(Math.abs(ang-lastAng)>.03){lastAng=ang;$('arrow').style.transform=`rotate(${ang}rad)`}}
 yaw+=((K.arrowleft?1:0)-(K.arrowright?1:0))*1.8*dt;pitch=clamp(pitch+((K.arrowup?1:0)-(K.arrowdown?1:0))*1.5*dt,-1.2,1.2);
-doorP+=Math.sign(doorT-doorP)*Math.min(Math.abs(doorT-doorP),dt*1.1);dL.position.x=-(.3+.6*doorP);dR.position.x=.3+.6*doorP;
+doorP+=Math.sign(doorT-doorP)*Math.min(Math.abs(doorT-doorP),dt*doorSpd);dL.position.x=-(.3+.6*doorP);dR.position.x=.3+.6*doorP;
 if(flick)lightK=Math.random()<.45?.08:1;
 if(lightK!==lK){lK=lightK;lamp.intensity=1.5*lK;lampM.color.setScalar(.12+.88*lK);pm.color.setScalar(.2+.8*lK);dm.color.setScalar(.2+.8*lK);ML.forEach(m=>m.envMapIntensity=.08+.92*lK)}
 if((ride||fall)&&now-lastH>(fall?220:500)){lastH=now;hap(fall?'rigid':'soft')}
