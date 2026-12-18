@@ -79,7 +79,7 @@ function noise(d,fc=800,v=.3){const a=au();if(!a)return;const n=a.sampleRate*d|0
 function clk(f,d,v){const a=au();if(!a)return;const n=a.sampleRate*d|0,b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=a.createBufferSource(),q=a.createBiquadFilter(),g=a.createGain();q.type='bandpass';q.frequency.value=f;q.Q.value=.8;g.gain.value=v*2;s.buffer=b;s.connect(q).connect(g).connect(a.destination);s.start()}
 /* mp3 из папки sound/. Длительности берутся из самих файлов, числа - запасные */
 const SND={},DUR={run:4.6,ding:1.9,open:2.7,falls:6.1};
-['run','ding','open','falls'].forEach(n=>{const a=new Audio('sound/'+n+'.mp3');a.preload='auto';SND[n]=a});
+['run','ding','open','falls'].forEach(n=>{const a=new Audio('sounds/'+n+'.mp3');a.preload='auto';SND[n]=a});
 const dur=n=>{const d=SND[n].duration;return (d&&isFinite(d)?d:DUR[n])*1000};
 function sPlay(n){const a=SND[n];try{a.volume=1;a.pause();a.currentTime=0;const p=a.play();p&&p.catch&&p.catch(()=>{})}catch(_){}}
 function sStop(n,ms=0){const a=SND[n];if(!ms){a.pause();a.currentTime=0;a.volume=1;return}
