@@ -6,6 +6,7 @@ if((st==='play'||st==='busy'||st==='lobby')&&!fall&&!crash){let ix=jx+(K.d?1:0)-
 const c=Math.cos(yaw),s=Math.sin(yaw),op=doorP>.85&&st!=='busy',ok=(x,z)=>(Math.abs(x)<=1.25&&z>=-1.25&&z<=1.25)||(op&&Math.abs(x)<=.5&&z<-1.25&&z>=-1.7)||(Math.abs(x)<=1.8&&z<-1.7&&z>=-8.2);
 const nx=px+(ix*c+iy*s)*1.8*dt,nz=pz+(-ix*s+iy*c)*1.8*dt;if(ok(nx,pz))px=nx;if(ok(px,nz))pz=nz;if(l>.08)bob=Math.abs(Math.sin(now/170))*.025}
 if(st==='lobby'){const b=lobAim(),a=b?b.id:'';if(a!==lobHov){lobHov=a;lobLab=b?b.lab:'';if(a&&now-lastAimH>400){lastAimH=now;hap('light')}drawLobby();updUI()}}
+if(st==='lobby'&&lobMore){tk='';drawLobby()}
 if(st==='play'){const a=aim();if(a!==canP){canP=a;if(a&&now-lastAimH>400){lastAimH=now;hap('light')}updUI()}}
 const ht=hintText();if(ht!==lastHint){lastHint=ht;$('hint').textContent=ht;$('hint').classList.toggle('hide',!ht)}
 const sa=st==='play'&&!canP;if(sa!==arShow){arShow=sa;if(sa)arFresh=true;$('arrow').classList.toggle('hide',!sa)}
