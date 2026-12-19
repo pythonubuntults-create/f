@@ -14,6 +14,16 @@ let pk='';function drawPanel(sel){const off=!(st==='play'||st==='busy'||st==='ov
     const WS=live(640,400),wm=new THREE.MeshBasicMaterial({map:WS.t}),mFrame=mat({color:0x12151a,metalness:.6,roughness:.45}),wOff=mat({color:0x06080c,metalness:.5,roughness:.12}); // wOff - выключенный экран
     box(.04,.9,1.4,mFrame,1.48,1.6,.2);
     const wp=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.8125),wm);wp.position.set(1.455,1.6,.2);wp.rotation.y=-Math.PI/2;S.add(wp);
+    /* табло с трещинами: появляется при обрыве, когда загораются красные фонари */
+    const crackTex=()=>cvs(640,400,(g,W,H)=>{g.fillStyle='#04060a';g.fillRect(0,0,W,H);
+        const q=g.createLinearGradient(0,0,W,H);q.addColorStop(0,'rgba(255,255,255,.07)');q.addColorStop(.45,'rgba(255,255,255,0)');q.addColorStop(1,'rgba(255,255,255,.04)');g.fillStyle=q;g.fillRect(0,0,W,H);
+        g.lineCap='round';g.lineJoin='round';
+        const seg=(x1,y1,x2,y2,w)=>{g.strokeStyle='rgba(0,0,0,.7)';g.lineWidth=w+2;g.beginPath();g.moveTo(x1+1,y1+1);g.lineTo(x2+1,y2+1);g.stroke();g.strokeStyle='rgba(215,230,245,.85)';g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
+        const crack=(x,y,a,n,w)=>{for(let i=0;i<n&&x>0&&x<W&&y>0&&y<H;i++){const l=12+Math.random()*22,na=a+(Math.random()-.5)*.5,nx=x+Math.cos(na)*l,ny=y+Math.sin(na)*l;seg(x,y,nx,ny,w);if(Math.random()<.16&&w>.8)crack(nx,ny,na+(Math.random()<.5?-1:1)*(.5+Math.random()*.7),Math.floor(n*.35),w*.65);x=nx;y=ny;a=na}};
+        const cx=W*.42,cy=H*.46,K=11;for(let i=0;i<K;i++)crack(cx,cy,i/K*Math.PI*2+Math.random()*.3,16+Math.random()*14|0,2.2);
+        for(const r of[34,70,115,170])for(let i=0;i<K;i++)if(Math.random()<.7){const a0=i/K*Math.PI*2,a1=(i+1)/K*Math.PI*2;g.strokeStyle='rgba(215,230,245,.5)';g.lineWidth=1;g.beginPath();g.moveTo(cx+Math.cos(a0)*r*(1+Math.random()*.1),cy+Math.sin(a0)*r*.9);g.lineTo(cx+Math.cos(a1)*r*(1+Math.random()*.1),cy+Math.sin(a1)*r*.9);g.stroke()}});
+    const wCrack=mat({map:crackTex(),metalness:.3,roughness:.22});
+    function wallBreak(){wallDead=true;wp.material=wCrack}
     let wk='';
     function ff(g,t,w,sz,mx){while(sz>10){g.font=w+' '+sz+'px system-ui';if(g.measureText(t).width<=mx)return;sz-=2}}
     function drawWall(){const k=bet+':'+step+':'+practice;if(k===wk)return;wk=k;const g=WS.g,W=640,H=400,cur=bet*M[step],nx=step<N?bet*M[step+1]:0;
