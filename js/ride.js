@@ -1,11 +1,11 @@
-/* js/ride.js — Поездка лифта: двери, pressLift (успех или обрыв), обработчики #press/#cash */
+/* js/ride.js - Поездка лифта: двери, pressLift (успех или обрыв), обработчики #press/#cash */
 const door=to=>{doorSpd=1000/dur('open');doorT=to;sPlay('open');return wait(dur('open'))};
-async function pressLift(){if(st!=='play'||!canP)return;st='busy';au();sfx.press();hap('heavy');updUI();
+async function pressLift(){if(st!=='play'||!canP||!inCab())return;st='busy';au();sfx.press();hap('heavy');updUI();
     const win=await rollStep(step);await wait(500);
     await door(0); // open.mp3: двери закрываются ровно за время звука
     ride=1;disp(step,'▲');sPlay('run');
     if(win){await wait(dur('run')); // run.mp3: едем
-        ride=0;shake=.25;sPlay('ding');hapN('success');step++;mult=M[step];disp(step,'');sign(step);
+        ride=0;shake=.25;sPlay('ding');hapN('success');step++;mult=M[step];disp(step,'');sign(step);tvSync();
         await wait(350);shake=0;await wait(Math.max(0,dur('ding')-350)); // ding.mp3
         await door(1); // open.mp3: двери открываются
         if(step===N)return cashOut();st='play';updUI()}

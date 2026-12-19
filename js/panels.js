@@ -1,4 +1,4 @@
-/* js/panels.js — Табло этажа, знак, панель кнопок, экран на стене кабины */
+/* js/panels.js - Табло этажа, знак, панель кнопок, экран на стене кабины */
 /* табло, панель, знак */
 const DS=live(256,92),PN=live(256,560),SG=live(256,256);
 const dm=new THREE.MeshBasicMaterial({map:DS.t}),pm=new THREE.MeshBasicMaterial({map:PN.t}),sm=new THREE.MeshBasicMaterial({map:SG.t});
@@ -11,7 +11,7 @@ let pk='';function drawPanel(sel){const off=!(st==='play'||st==='busy'||st==='ov
     const on=st==='play'; // лампа: зелёная, только когда двери открыты и можно выбирать этаж
     g.fillStyle=on?'#35e07f':'#d8323a';g.shadowColor=on?'#2bff8a':'#ff2a2a';g.shadowBlur=on?22:10;g.beginPath();g.arc(128,44,18,0,7);g.fill();g.shadowBlur=0;PN.t.needsUpdate=true}
     /* экран на стене рядом с панелью кнопок */
-    const WS=live(640,400),wm=new THREE.MeshBasicMaterial({map:WS.t}),mFrame=mat({color:0x12151a,metalness:.6,roughness:.45}),wOff=mat({color:0x06080c,metalness:.5,roughness:.12}); // wOff — выключенный экран
+    const WS=live(640,400),wm=new THREE.MeshBasicMaterial({map:WS.t}),mFrame=mat({color:0x12151a,metalness:.6,roughness:.45}),wOff=mat({color:0x06080c,metalness:.5,roughness:.12}); // wOff - выключенный экран
     box(.04,.9,1.4,mFrame,1.48,1.6,.2);
     const wp=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.8125),wm);wp.position.set(1.455,1.6,.2);wp.rotation.y=-Math.PI/2;S.add(wp);
     let wk='';
@@ -22,7 +22,7 @@ let pk='';function drawPanel(sel){const off=!(st==='play'||st==='busy'||st==='ov
         g.textAlign='right';g.fillText('ЭТАЖ '+step+'/'+N,W-24,34);
         g.fillStyle='#1c2430';g.fillRect(24,60,W-48,2);
         g.textAlign='left';g.font='600 20px system-ui';g.fillStyle='#8fa0b5';g.fillText('ТЕКУЩИЙ ВЫИГРЫШ',24,86);g.fillText('СЛЕДУЮЩИЙ ЭТАЖ',336,86);
-        let t=step?fmt(cur):'—';g.fillStyle=step?'#4cff9a':'#3a4350';ff(g,t,'bold',54,285);g.fillText(t,24,138);
+        let t=step?fmt(cur):'-';g.fillStyle=step?'#4cff9a':'#3a4350';ff(g,t,'bold',54,285);g.fillText(t,24,138);
         t=step<N?fmt(nx):'МАКС';g.fillStyle='#ffc857';ff(g,t,'bold',54,270);g.fillText(t,336,138);
         g.fillStyle='#1c2430';g.fillRect(24,176,W-48,2);
         const cw=110,ch=92,gp=10;

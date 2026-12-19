@@ -1,6 +1,6 @@
-/* js/lobby.js — Терминал в коридоре (canvas): страницы home/bet/prof/wallet/ask, drawLobby */
+/* js/lobby.js - Терминал в коридоре (canvas): страницы home/bet/prof/wallet/ask, drawLobby */
 /* ---- экран-терминал на стене коридора: только на 0 этаже, до начала раунда ---- */
-const TW=1280,TH=800,TS=live(TW,TH),tmat=new THREE.MeshBasicMaterial({map:TS.t}),tOff=mat({color:0x040507,metalness:.4,roughness:.1}); // tOff — выключенный телевизор (в игре)
+const TW=1280,TH=800,TS=live(TW,TH),tmat=new THREE.MeshBasicMaterial({map:TS.t}),tOff=mat({color:0x040507,metalness:.4,roughness:.1}); // tOff - выключенный телевизор (в игре)
 const tFrame=box(3.55,2.3,.05,mFrame,0,1.5,-8.545);
 const tp=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.125),tmat);tp.position.set(0,1.5,-8.515);S.add(tp);
 const tl=new THREE.PointLight(0xffd9a0,.9,7,2);tl.position.set(0,2.3,-7.2);S.add(tl);
@@ -47,7 +47,7 @@ function bgDraw(g){const r=g.createRadialGradient(TW/2,-120,80,TW/2,320,950);r.a
                 if(sel){rr(g,x,372,76,68,16);g.strokeStyle=GOLD2;g.lineWidth=4;g.stroke()}
                 g.font='bold 22px '+SANS;g.textAlign='center';g.fillStyle=sel||hv?GOLD2:TXT;g.fillText(c==='max'?'MAX':'$'+c,x+38,407)});
                 if(bal<MINB){btn(g,'refill','Пополнить баланс',60,480,580,140,{gold:1,r:24});g.fillStyle=DARK;g.font='bold 40px '+SERIF;spt(g,'ПОПОЛНИТЬ БАЛАНС',350,538,4,'center');g.font='600 24px '+SANS;g.textAlign='center';g.fillText('+$1000',350,590)}
-                else{const ok=!err;btn(g,'go','Играть',60,480,580,140,{gold:1,dis:!ok,r:24});g.fillStyle=ok?DARK:'#7a705a';g.font='bold 58px '+SERIF;spt(g,'ИГРАТЬ',350,533,10,'center');g.font='600 28px '+SANS;g.textAlign='center';g.fillText(ok?fmt(v):'—',350,590)}
+                else{const ok=!err;btn(g,'go','Играть',60,480,580,140,{gold:1,dis:!ok,r:24});g.fillStyle=ok?DARK:'#7a705a';g.font='bold 58px '+SERIF;spt(g,'ИГРАТЬ',350,533,10,'center');g.font='600 28px '+SANS;g.textAlign='center';g.fillText(ok?fmt(v):'-',350,590)}
                 ['1','2','3','4','5','6','7','8','9','.','0','⌫'].forEach((k,i)=>{const x=700+(i%3)*180,y=172+Math.floor(i/3)*126,hv=btn(g,'k'+(k==='⌫'?'b':k),k==='⌫'?'Стереть':k,x,y,160,110,{r:18});g.fillStyle=hv?GOLD2:TXT;g.font='bold 50px '+SANS;g.textAlign='center';g.fillText(k,x+80,y+57)})}
                 function statTile(g,x,y,w,h,l,v){rr(g,x,y,w,h,20);g.fillStyle='rgba(255,255,255,.035)';g.fill();g.strokeStyle='rgba(217,180,90,.25)';g.lineWidth=2;g.stroke();
                     g.textAlign='left';g.font='600 18px '+SANS;g.fillStyle=MUT;spt(g,l,x+30,y+34,4,'left');g.fillStyle=TXT;fitT(g,String(v),'bold',48,SANS,w-60);g.fillText(String(v),x+30,y+84)}
@@ -69,8 +69,8 @@ function bgDraw(g){const r=g.createRadialGradient(TW/2,-120,80,TW/2,320,950);r.a
                                 g.textAlign='left';g.font='600 17px '+SANS;g.fillStyle=MUT;spt(g,'СУММА',64,404,4,'left');
                                 rr(g,60,422,580,92,20);g.fillStyle='rgba(255,255,255,.04)';g.fill();g.strokeStyle=walBad?'rgba(255,122,122,.8)':'rgba(217,180,90,.5)';g.lineWidth=2;g.stroke();
                                 const amt='$'+(walStr||'0');g.fillStyle=walStr?TXT:'#5f5848';fitT(g,amt,'bold',56,SERIF,520);g.textAlign='left';g.fillText(amt,88,470);
-                                g.font='500 22px '+SANS;g.textAlign='left';g.fillStyle=walNote?(walBad?'#ff7a7a':GOLD2):MUT;g.fillText(walNote||(dep?'Минимальное пополнение — '+fmt(MINB):'Доступно к выводу '+fmt(bal)+'  ·  мин. '+fmt(MINB)),62,546);
-                                const v=walVal();btn(g,'wgo','Подтвердить',60,580,580,110,{gold:1,r:22});g.fillStyle=DARK;g.font='bold 38px '+SERIF;spt(g,dep?'ПОПОЛНИТЬ':'ВЫВЕСТИ',350,624,8,'center');g.font='600 24px '+SANS;g.textAlign='center';g.fillText(v>0?fmt(v):'—',350,664);
+                                g.font='500 22px '+SANS;g.textAlign='left';g.fillStyle=walNote?(walBad?'#ff7a7a':GOLD2):MUT;g.fillText(walNote||(dep?'Минимальное пополнение - '+fmt(MINB):'Доступно к выводу '+fmt(bal)+'  ·  мин. '+fmt(MINB)),62,546);
+                                const v=walVal();btn(g,'wgo','Подтвердить',60,580,580,110,{gold:1,r:22});g.fillStyle=DARK;g.font='bold 38px '+SERIF;spt(g,dep?'ПОПОЛНИТЬ':'ВЫВЕСТИ',350,624,8,'center');g.font='600 24px '+SANS;g.textAlign='center';g.fillText(v>0?fmt(v):'-',350,664);
                                 ['1','2','3','4','5','6','7','8','9','.','0','⌫'].forEach((k,i)=>{const x=700+(i%3)*180,y=172+Math.floor(i/3)*126,hv=btn(g,'q'+(k==='⌫'?'b':k),k==='⌫'?'Стереть':k,x,y,160,110,{r:18});g.fillStyle=hv?GOLD2:TXT;g.font='bold 50px '+SANS;g.textAlign='center';g.fillText(k,x+80,y+57)})}
                                 function pAsk(g){g.textAlign='left';g.font='bold 60px '+SERIF;g.fillStyle=gold(g,300,980);spt(g,'ЛИФТ',TW/2,115,16,'center');fline(g,170);
                                     g.textAlign='center';g.font='bold 46px '+SERIF;g.fillStyle=TXT;g.fillText('Пройти обучение?',TW/2,270);
@@ -81,9 +81,9 @@ function bgDraw(g){const r=g.createRadialGradient(TW/2,-120,80,TW/2,320,950);r.a
                                         const g=TS.g;UIB=[];g.save();g.textBaseline='middle';bgDraw(g);({home:pHome,bet:pBet,prof:pProf,wallet:pWallet,ask:pAsk}[pg]||pHome)(g);g.restore();TS.t.needsUpdate=true}
                                         function uiHit(cx,cy){for(let i=UIB.length-1;i>=0;i--){const b=UIB[i];if(cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h)return b}return null}
                                         function lobAim(){C.getWorldDirection(fw);if(fw.z>-.05)return null;const t=(-8.515-pz)/fw.z;if(t<0||t>7)return null;const hx=px+fw.x*t,hy=camH+fw.y*t;return uiHit((hx+1.7)/3.4*TW,(2.5625-hy)/2.125*TH)}
-                                        /* ввод суммы: keyStr — одна логика для ставки (key) и для кассы (wkey) */
+                                        /* ввод суммы: keyStr - одна логика для ставки (key) и для кассы (wkey) */
                                         const keyStr=(s,c)=>{if(c==='b')return s.slice(0,-1);if(c==='.')return(!s.includes('.')&&s.length<7)?(s||'0')+'.':s;if(s.length>=9)return s;const d=s.split('.')[1];if(d!==undefined&&d.length>=2)return s;return s==='0'?c:s+c};
                                         function key(c){betStr=keyStr(betStr,c)}
                                         function wkey(c){walStr=keyStr(walStr,c);walNote='';walBad=false}
                                         const walVal=()=>{const v=Math.round(parseFloat(walStr)*100)/100;return isFinite(v)?v:0};
-                                        const walErr=(v,dep)=>!(v>=MINB)?'Минимальная сумма — '+fmt(MINB):(!dep&&v>bal)?'Недостаточно средств':'';
+                                        const walErr=(v,dep)=>!(v>=MINB)?'Минимальная сумма - '+fmt(MINB):(!dep&&v>bal)?'Недостаточно средств':'';
