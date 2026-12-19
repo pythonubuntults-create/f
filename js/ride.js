@@ -5,7 +5,7 @@ async function pressLift(){if(st!=='play'||!canP||!inCab())return;st='busy';au()
     await door(0); // open.mp3: двери закрываются ровно за время звука
     ride=1;disp(step,'▲');sPlay('run');
     if(win){await wait(dur('run')); // run.mp3: едем
-        ride=0;shake=.25;sPlay('ding');hapN('success');step++;mult=M[step];disp(step,'');sign(step);tvSync();drawWall();
+        ride=0;shake=.25;sPlay('ding');hapN('success');step++;mult=M[step];disp(step,'');sign(step);updUI();
         await wait(350);shake=0;await wait(Math.max(0,dur('ding')-350)); // ding.mp3
         await door(1); // open.mp3: двери открываются
         if(step===N)return cashOut();st='play';updUI()}

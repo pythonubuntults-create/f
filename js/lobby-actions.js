@@ -1,15 +1,15 @@
 /* js/lobby-actions.js - Действия кнопок терминала (uiAct) и тап по терминалу (tapAt) */
 /* экран-терминал: действия кнопок */
 function uiAct(id){sfx.click();hap('light');
-    if(id==='play'){pg='bet';betStr=String(Math.max(MINB,Math.min(bet,bal)))}
+    if(id==='play'){pg='bet';betFresh=true;betStr=String(Math.max(MINB,Math.min(bet,bal)))}
     else if(id==='prof')pg='prof';
     else if(id==='cash'){pg='wallet';walNote='';walStr='';walBad=false}
-    else if(id==='tut'){startRound(true)}
+    else if(id==='tut')pg='ask';
     else if(id==='back')pg='home';
     else if(id==='go'){const v=betVal();if(bal<MINB||betErr(v))return;bet=v;pg='home';startRound(false)}
     else if(id==='refill'){setBal(bal+1000)}
-    else if(id==='chmax')betStr=String(bal);
-    else if(id.startsWith('ch'))betStr=id.slice(2);
+    else if(id==='chmax'){betStr=String(bal);betFresh=true}
+    else if(id.startsWith('ch')){betStr=id.slice(2);betFresh=true}
     else if(id[0]==='k')key(id.slice(1));
     else if(id[0]==='q')wkey(id.slice(1));
     else if(id==='tab0'||id==='tab1'){walTab=+id[3];walNote='';walBad=false}
