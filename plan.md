@@ -34,12 +34,12 @@ plan.md           этот файл
 | core.js | Telegram WebApp, хелперы | `tg`, `$`, `wait`, `clamp`, `hap` (вибро-удар), `hapN` (вибро-уведомление) |
 | config.js | математика игры | `P` шансы по этажам, `RTP`, `N` число этажей, `M` множители (считаются из P), `MINB` минимальная ставка и минимальная сумма в кассе (0.03) |
 | api.js | исход шага | `rollStep(step)` — сейчас случайность на клиенте. **Заменить на fetch к серверу** |
-| storage.js | сохранение | `stats`+`saveStats`, `tutOn/tutAsked/tutMark`, `bal/bet/BETS/fmt/setBal` |
-| audio.js | звук | синтез `tone/noise/clk`+`sfx`; mp3: `SND/DUR/dur/sPlay/sStop/sUnlock` |
+| storage.js | сохранение | `stats` (rounds, wins, falls, best, bestX, floor, turnover)+`saveStats`, `tutOn/tutAsked/tutMark`, `bal/bet/BETS/fmt/setBal` |
+| audio.js | звук | синтез `tone/noise/clk`+`sfx`; mp3: `SND/DUR/dur/sPlay/sStop/sUnlock`, `sfx.coin` (звон монеты при «Забрать») |
 | scene.js | three.js база | `R` рендерер, `cv` canvas, `S` сцена, `C` камера, `pr/prMax`, `live/cvs/brushed/tile` (текстуры), `mat/ML` (материалы), `box`, кабина, двери `dL/dR`, лампа `lampM`, `rail`, зеркало |
 | panels.js | экраны в кабине | `disp(t,a)` табло, `sign(n)` знак, `drawPanel(sel)` панель кнопок, `drawWall()` экран на стене, `ff`, `wOff` (выключенный экран в лифте), `wCrack/wallBreak()` (табло с трещинами при обрыве, когда загораются красные фонари), зелёная/красная лампа на панели (зелёная только в `st==='play'`) |
 | dust.js | пыль при обрыве | `dustBurst()`, `dustK/dustT`, `DN`, `S.fog` |
-| lobby.js | терминал в коридоре (canvas 1280×800) | цвета `GOLD…`, страницы `pHome/pBet/pProf/pWallet/pAsk`, рисование `rr/spt/fitT/btn/hdr/ic/icon/statTile`, `drawLobby()`, `UIB`, `pg`, `IMG`, `uiHit`, `lobAim`, `okL`, `key`, `betVal/betErr`, касса: `walStr/walNote/walBad`, `walVal/walErr`, ввод суммы `keyStr/key/wkey`, `tOff` (выключенный телевизор) |
+| lobby.js | терминал в коридоре (canvas 1280×800), минималистичный дизайн по эталону `lobby-design.html` | палитра `INK/BG0/CARD/MUT/LINE/OK/BAD`, страницы `pHome/pBet/pProf/pWallet/pAsk`, рисование `rr/spt/txt/card/ring/btn/icon/hdrBack/hdrBal`, `drawLobby()`, `UIB`, `pg`, `uiHit`, `lobAim`, `key/wkey/keyStr` (ввод суммы, `betFresh`), `betVal/betErr`, касса `walStr/walNote/walBad/walVal/walErr`, `tOff` (выключенный телевизор), `fmtB/fmtC` |
 | corridor.js | коридор и свет | стены (обои, деревянные панели, золотой молдинг, карниз, бра), знак этажа `sp` на левой стене, свет `lamp`, `red`, `cl`; хелпер `pl` (плоскость с повторяющейся текстурой), `endDeco` (молдинг и панели на торцевой стене, показываются когда телевизора нет) |
 | state.js | глобальное состояние игры | `tipUntil` (до какого времени показывать ПК-подсказку в обучении), `wallDead` (табло в кабине разбито), `st`, `step`, `mult`, `canP`, `px/pz`, `yaw/pitch/roll/camH`, `shake/lightK/flick/ride/fall/crash`, `doorP/doorT/doorSpd`, `practice/rbet`, `BX`, `fw` |
 | hud.js | синхронизация интерфейса | `tvSync()` (телевизор и `endDeco` по `step`: телевизор только на 0 этаже), `inCab()` (игрок внутри кабины), `updUI()` (в игре телевизор выключен, в лобби выключается экран в лифте; кнопка «Забрать» на 0 этаже = «Отменить ставку»), `hintText()`, `aim()`, `arrowTarget()`, `btnPos()`, `btnXY()`, `fade()` |
@@ -56,7 +56,7 @@ plan.md           этот файл
 `over` (выигрыш забран или обрыв) → `exit` (возврат) → `lobby`.
 
 ## Страницы терминала (`pg`)
-`home`, `bet`, `prof`, `wallet` (демо: пополнение и вывод просто меняют баланс), `ask` (вопрос про обучение, сейчас не показывается). Терминал рисуется на canvas в `lobby.js`,
+`home`, `bet`, `prof`, `wallet` (демо: пополнение и вывод просто меняют баланс), `ask` (вопрос про обучение, открывается плиткой «Обучение»; при входе не показывается). Терминал рисуется на canvas в `lobby.js`,
 а НЕ в HTML/CSS. Действия кнопок в `lobby-actions.js` (`uiAct`).
 
 ## Хранилище
@@ -72,7 +72,7 @@ plan.md           этот файл
 - Сервер / исход шага / выплаты: `api.js`, затем `ride.js`, `round.js`
 - Стартовый баланс, сохранение: `storage.js`
 - Звуки: `audio.js`, файлы в `sounds/`; тайминги поездки: `ride.js`
-- Вид и тексты терминала: `lobby.js`; логика его кнопок: `lobby-actions.js`
+- Вид и тексты терминала: `lobby.js` (эталон внешнего вида - `lobby-design.html`, менять дизайн по нему); логика его кнопок: `lobby-actions.js`
 - Подсказки обучения: `hud.js` (`hintText`)
 - Сообщения после раунда: `round.js`, `ride.js`
 - Внешний вид кабины и коридора: `scene.js`, `panels.js`, `corridor.js` (стены коридора одинаковые в лобби и в игре, отличается только телевизор: в игре он выключен)

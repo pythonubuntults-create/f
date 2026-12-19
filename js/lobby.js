@@ -1,89 +1,88 @@
-/* js/lobby.js - Терминал в коридоре (canvas): страницы home/bet/prof/wallet/ask, drawLobby */
+/* js/lobby.js - Терминал в коридоре (canvas 1280x800): страницы home/bet/prof/wallet/ask, drawLobby. Дизайн полностью повторяет lobby-design.html */
 /* ---- экран-терминал на стене коридора: только на 0 этаже, до начала раунда ---- */
 const TW=1280,TH=800,TS=live(TW,TH),tmat=new THREE.MeshBasicMaterial({map:TS.t}),tOff=mat({color:0x040507,metalness:.4,roughness:.1}); // tOff - выключенный телевизор (в игре)
 const tFrame=box(3.55,2.3,.05,mFrame,0,1.5,-8.545);
 const tp=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.125),tmat);tp.position.set(0,1.5,-8.515);S.add(tp);
 const tl=new THREE.PointLight(0xffd9a0,.9,7,2);tl.position.set(0,2.3,-7.2);S.add(tl);
-const GOLD='#d9b45a',GOLD2='#f3dc8f',MUT='#8d8570',TXT='#f2efe6',DARK='#1c1405',WMIN=MINB.toFixed(2),SERIF="Georgia,'Times New Roman',serif",SANS='system-ui,-apple-system,Segoe UI,sans-serif';
-let UIB=[],pg='home',lobHov='',lobLab='',lobMsg={t:'',c:GOLD2},betStr='10',walTab=0,walMeth=0,walNote='',walStr='',walBad=false,tk='';
-const IMG={};['xrocket','cryptobot'].forEach(n=>{const i=new Image();i.onload=()=>{IMG[n]=i;tk='';try{drawLobby()}catch(_){}};i.src='img/'+n+'.jpg'});
-const gold=(g,x0,x1)=>{const q=g.createLinearGradient(x0,0,x1,0);q.addColorStop(0,'#9c7a2a');q.addColorStop(.5,'#f6e29a');q.addColorStop(1,'#b8892f');return q};
+/* ---- палитра и шрифт из lobby-design.html (:root) ---- */
+const GOLD2='#f3dc8f',INK='#f2f3f5',BG0='#0e1013',CARD='#181b20',MUT='#868d98',LINE='#2a2e35',OK='#4cd98f',BAD='#ff7a7a',WMIN=MINB.toFixed(2),SANS="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+let UIB=[],pg='home',lobHov='',lobLab='',lobMsg={t:'',c:GOLD2},betStr='10',betFresh=true,walTab=0,walMeth=0,walNote='',walStr='',walBad=false,tk='';
+const fmtB=v=>'$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2}),fmtC=v=>'$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const msgCol=c=>c==='#ff7a7a'?BAD:c==='#6dffaa'?OK:MUT;
+/* ---- рисование ---- */
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function spt(g,t,x,y,sp2,al){const ch=[...String(t)],ws=ch.map(c=>g.measureText(c).width),w=ws.reduce((a,b)=>a+b,0)+sp2*(ch.length-1);let cx=al==='center'?x-w/2:al==='right'?x-w:x;const sa=g.textAlign;g.textAlign='left';ch.forEach((c,i)=>{g.fillText(c,cx,y);cx+=ws[i]+sp2});g.textAlign=sa}
-function fitT(g,t,wt,sz,fam,mx){while(sz>12){g.font=wt+' '+sz+'px '+fam;if(g.measureText(t).width<=mx)return;sz-=2}}
-function fline(g,y){const q=g.createLinearGradient(60,0,TW-60,0);q.addColorStop(0,'rgba(217,180,90,0)');q.addColorStop(.5,'rgba(217,180,90,.85)');q.addColorStop(1,'rgba(217,180,90,0)');g.fillStyle=q;g.fillRect(60,y,TW-120,2)}
-function bgDraw(g){const r=g.createRadialGradient(TW/2,-120,80,TW/2,320,950);r.addColorStop(0,'#1d1708');r.addColorStop(.5,'#0a0a0e');r.addColorStop(1,'#050507');g.fillStyle=r;g.fillRect(0,0,TW,TH);
-    g.strokeStyle=gold(g,0,TW);g.lineWidth=3;rr(g,12,12,TW-24,TH-24,22);g.stroke();g.strokeStyle='rgba(217,180,90,.25)';g.lineWidth=1;rr(g,24,24,TW-48,TH-48,16);g.stroke()}
-    function btn(g,id,lab,x,y,w,h,o){o=o||{};const hv=!o.dis&&lobHov===id;if(!o.dis)UIB.push({id,lab,x,y,w,h});
-    rr(g,x,y,w,h,o.r||20);
-    if(o.gold){g.fillStyle=o.dis?'#3a3322':gold(g,x,x+w);g.shadowColor=GOLD;g.shadowBlur=o.dis?0:hv?38:14}
-    else{const q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,hv?'#2c2618':'#16181f');q.addColorStop(1,hv?'#1a160c':'#0b0c11');g.fillStyle=q;g.shadowColor=GOLD;g.shadowBlur=hv?26:0}
-    g.fill();g.shadowBlur=0;g.lineWidth=hv?4:2;g.strokeStyle=o.gold?(hv?'#fff6d6':GOLD2):hv?GOLD2:'rgba(217,180,90,.35)';g.stroke();return hv}
-    function hdr(g,title){btn(g,'back','Назад',58,44,210,68,{r:16});g.fillStyle=GOLD2;g.font='600 24px '+SANS;g.textAlign='center';spt(g,'‹  НАЗАД',163,79,4,'center');
-    g.font='bold 52px '+SERIF;g.fillStyle=gold(g,440,840);spt(g,title,TW/2,78,10,'center');
-    rr(g,1000,48,222,64,16);g.fillStyle='rgba(255,255,255,.04)';g.fill();g.strokeStyle='rgba(217,180,90,.35)';g.lineWidth=2;g.stroke();
-    g.textAlign='left';g.font='600 14px '+SANS;g.fillStyle=MUT;spt(g,'БАЛАНС',1022,68,3,'left');fitT(g,fmt(bal),'bold',30,SANS,180);g.fillStyle=TXT;g.fillText(fmt(bal),1022,94);fline(g,138)}
-    const betVal=()=>{const v=Math.round(parseFloat(betStr)*100)/100;return isFinite(v)?v:0};
-    const betErr=v=>bal<MINB?'Баланс пуст':!(v>=MINB)?'Минимальная ставка '+fmt(MINB):v>bal?'Недостаточно средств':'';
-    function ic(g,id,cx,cy){g.strokeStyle=GOLD;g.fillStyle=GOLD;g.lineWidth=5;g.lineCap='round';
-        if(id==='prof'){g.beginPath();g.arc(cx,cy-18,22,0,7);g.stroke();g.beginPath();g.arc(cx,cy+54,46,Math.PI,0);g.stroke()}
-        else if(id==='tut'){g.beginPath();g.arc(cx,cy,46,0,7);g.stroke();g.font='bold 56px '+SERIF;g.textAlign='center';g.fillText('?',cx,cy+4)}
-        else{rr(g,cx-54,cy-34,108,76,14);g.stroke();g.beginPath();g.moveTo(cx-54,cy-12);g.lineTo(cx+54,cy-12);g.stroke();g.beginPath();g.arc(cx+30,cy+14,8,0,7);g.fill()}g.lineCap='butt'}
-        function pHome(g){g.textAlign='left';g.font='bold 76px '+SERIF;g.fillStyle=gold(g,60,420);spt(g,'ЛИФТ',70,90,14,'left');
-            rr(g,860,46,350,88,18);g.fillStyle='rgba(255,255,255,.04)';g.fill();g.strokeStyle='rgba(217,180,90,.35)';g.lineWidth=2;g.stroke();
-            g.font='600 17px '+SANS;g.fillStyle=MUT;spt(g,'БАЛАНС',886,72,4,'left');fitT(g,fmt(bal),'bold',42,SANS,300);g.fillStyle=TXT;g.fillText(fmt(bal),886,108);
-            fline(g,164);
-            if(lobMsg.t){g.textAlign='center';g.font='600 30px '+SANS;g.fillStyle=lobMsg.c;g.fillText(lobMsg.t,TW/2,203)}
-            btn(g,'play','Играть',70,240,1140,160,{gold:1,r:28});g.fillStyle=DARK;g.font='bold 70px '+SERIF;spt(g,'ИГРАТЬ',TW/2,309,12,'center');g.font='600 25px '+SANS;g.fillStyle='rgba(28,20,5,.75)';g.textAlign='center';g.fillText('Ставка '+fmt(bet),TW/2,372);
-            [['prof','ПРОФИЛЬ','Статистика','Профиль'],['tut','ОБУЧЕНИЕ','Тренировка без ставки','Обучение'],['cash','КАССА','Пополнение и вывод','Касса']].forEach((c,i)=>{const x=70+i*390,y=440,w=360,h=290,cx=x+w/2,hv=btn(g,c[0],c[3],x,y,w,h,{r:24});
-            ic(g,c[0],cx,y+108);g.textAlign='center';g.fillStyle=hv?'#fff6d6':TXT;g.font='bold 32px '+SANS;spt(g,c[1],cx,y+204,5,'center');g.font='500 21px '+SANS;g.fillStyle=MUT;g.fillText(c[2],cx,y+247);
-            if(c[0]==='cash'){rr(g,x+w-100,y+20,76,32,16);g.strokeStyle=GOLD;g.lineWidth=2;g.stroke();g.fillStyle=GOLD;g.font='bold 16px '+SANS;spt(g,'BETA',x+w-62,y+37,3,'center')}})}
-            function pBet(g){hdr(g,'СТАВКА');const v=betVal(),err=betErr(v);
-                rr(g,60,172,580,134,20);g.fillStyle='rgba(255,255,255,.04)';g.fill();g.strokeStyle='rgba(217,180,90,.5)';g.lineWidth=2;g.stroke();
-                g.textAlign='left';g.font='600 17px '+SANS;g.fillStyle=MUT;spt(g,'СУММА СТАВКИ',88,200,4,'left');
-                const t='$'+(betStr||'0');g.fillStyle=TXT;fitT(g,t,'bold',74,SERIF,520);g.textAlign='left';g.fillText(t,88,264);
-                g.font='500 22px '+SANS;g.textAlign='left';g.fillStyle=err?'#ff7a7a':MUT;g.fillText(err||('Максимальный выигрыш до '+fmt(v*M[N])),62,338);
-                [MINB,1,5,10,25,100,'max'].forEach((c,i)=>{const x=60+i*84,sel=c==='max'?(v===bal&&v>=MINB):v===c,hv=btn(g,'ch'+c,c==='max'?'Макс':'$'+c,x,372,76,68,{r:16});
-                if(sel){rr(g,x,372,76,68,16);g.strokeStyle=GOLD2;g.lineWidth=4;g.stroke()}
-                g.font='bold 22px '+SANS;g.textAlign='center';g.fillStyle=sel||hv?GOLD2:TXT;g.fillText(c==='max'?'MAX':'$'+c,x+38,407)});
-                if(bal<MINB){btn(g,'refill','Пополнить баланс',60,480,580,140,{gold:1,r:24});g.fillStyle=DARK;g.font='bold 40px '+SERIF;spt(g,'ПОПОЛНИТЬ БАЛАНС',350,538,4,'center');g.font='600 24px '+SANS;g.textAlign='center';g.fillText('+$1000',350,590)}
-                else{const ok=!err;btn(g,'go','Играть',60,480,580,140,{gold:1,dis:!ok,r:24});g.fillStyle=ok?DARK:'#7a705a';g.font='bold 58px '+SERIF;spt(g,'ИГРАТЬ',350,533,10,'center');g.font='600 28px '+SANS;g.textAlign='center';g.fillText(ok?fmt(v):'-',350,590)}
-                ['1','2','3','4','5','6','7','8','9','.','0','⌫'].forEach((k,i)=>{const x=700+(i%3)*180,y=172+Math.floor(i/3)*126,hv=btn(g,'k'+(k==='⌫'?'b':k),k==='⌫'?'Стереть':k,x,y,160,110,{r:18});g.fillStyle=hv?GOLD2:TXT;g.font='bold 50px '+SANS;g.textAlign='center';g.fillText(k,x+80,y+57)})}
-                function statTile(g,x,y,w,h,l,v){rr(g,x,y,w,h,20);g.fillStyle='rgba(255,255,255,.035)';g.fill();g.strokeStyle='rgba(217,180,90,.25)';g.lineWidth=2;g.stroke();
-                    g.textAlign='left';g.font='600 18px '+SANS;g.fillStyle=MUT;spt(g,l,x+30,y+34,4,'left');g.fillStyle=TXT;fitT(g,String(v),'bold',48,SANS,w-60);g.fillText(String(v),x+30,y+84)}
-                    function tgName(){try{const u=tg.initDataUnsafe.user;return[u.first_name,u.last_name].filter(Boolean).join(' ')}catch(_){return''}}
-                    function pProf(g){hdr(g,'ПРОФИЛЬ');
-                        const L=[['БАЛАНС',fmt(bal)],['РАУНДОВ',stats.rounds],['ЗАБРАЛ ВЫИГРЫШ',stats.wins],['ОБОРВАЛОСЬ',stats.falls]],R=[['ИГРОК',tgName()||'Игрок'],['МАКС. ВЫИГРЫШ',fmt(stats.best)],['МАКС. ИКС','x'+(stats.bestX||0).toFixed(2)],['ЛУЧШИЙ ЭТАЖ',stats.floor]];
-                        L.forEach((r,i)=>statTile(g,60,172+i*146,560,126,r[0],r[1]));R.forEach((r,i)=>statTile(g,660,172+i*146,560,126,r[0],r[1]))}
-                        function icon(g,name,cx,cy,r){const im=IMG[name];g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.closePath();g.clip();
-                            if(im){const sc=Math.max(2*r/im.naturalWidth,2*r/im.naturalHeight),w=im.naturalWidth*sc,h=im.naturalHeight*sc;g.drawImage(im,cx-w/2,cy-h/2,w,h)}
-                            else{g.fillStyle='#1b1e27';g.fillRect(cx-r,cy-r,2*r,2*r);g.fillStyle=GOLD;g.font='bold '+r+'px '+SANS;g.textAlign='center';g.fillText(name[0].toUpperCase(),cx,cy+2)}
-                            g.restore();g.beginPath();g.arc(cx,cy,r,0,7);g.strokeStyle='rgba(217,180,90,.6)';g.lineWidth=3;g.stroke()}
-                            function pWallet(g){hdr(g,'КАССА');const dep=walTab===0;
-                                rr(g,820,60,88,36,18);g.strokeStyle=GOLD;g.lineWidth=2;g.stroke();g.fillStyle=GOLD;g.font='bold 18px '+SANS;g.textAlign='center';spt(g,'BETA',864,79,3,'center');
-                                ['ПОПОЛНЕНИЕ','ВЫВОД'].forEach((t,i)=>{const x=60+i*300,act=walTab===i,hv=btn(g,'tab'+i,t,x,164,280,64,{gold:act,r:18});g.font='bold 22px '+SANS;g.textAlign='center';g.fillStyle=act?DARK:hv?GOLD2:TXT;spt(g,t,x+140,197,3,'center')});
-                                g.textAlign='left';g.font='600 17px '+SANS;g.fillStyle=MUT;spt(g,'СПОСОБ',64,254,4,'left');
-                                [['xrocket','xRocket'],['cryptobot','CryptoBot']].forEach((m,i)=>{const x=60+i*300,sel=walMeth===i;btn(g,'m'+i,m[1],x,270,280,100,{r:20});
-                                if(sel){rr(g,x,270,280,100,20);g.strokeStyle=GOLD2;g.lineWidth=4;g.shadowColor=GOLD;g.shadowBlur=18;g.stroke();g.shadowBlur=0}
-                                icon(g,m[0],x+58,320,34);g.textAlign='left';g.fillStyle=TXT;g.font='bold 28px '+SANS;g.fillText(m[1],x+108,306);g.fillStyle=MUT;g.font='500 19px '+SANS;g.fillText('Мин. '+WMIN,x+108,340)});
-                                g.textAlign='left';g.font='600 17px '+SANS;g.fillStyle=MUT;spt(g,'СУММА',64,404,4,'left');
-                                rr(g,60,422,580,92,20);g.fillStyle='rgba(255,255,255,.04)';g.fill();g.strokeStyle=walBad?'rgba(255,122,122,.8)':'rgba(217,180,90,.5)';g.lineWidth=2;g.stroke();
-                                const amt='$'+(walStr||'0');g.fillStyle=walStr?TXT:'#5f5848';fitT(g,amt,'bold',56,SERIF,520);g.textAlign='left';g.fillText(amt,88,470);
-                                g.font='500 22px '+SANS;g.textAlign='left';g.fillStyle=walNote?(walBad?'#ff7a7a':GOLD2):MUT;g.fillText(walNote||(dep?'Минимальное пополнение - '+fmt(MINB):'Доступно к выводу '+fmt(bal)+'  ·  мин. '+fmt(MINB)),62,546);
-                                const v=walVal();btn(g,'wgo','Подтвердить',60,580,580,110,{gold:1,r:22});g.fillStyle=DARK;g.font='bold 38px '+SERIF;spt(g,dep?'ПОПОЛНИТЬ':'ВЫВЕСТИ',350,624,8,'center');g.font='600 24px '+SANS;g.textAlign='center';g.fillText(v>0?fmt(v):'-',350,664);
-                                ['1','2','3','4','5','6','7','8','9','.','0','⌫'].forEach((k,i)=>{const x=700+(i%3)*180,y=172+Math.floor(i/3)*126,hv=btn(g,'q'+(k==='⌫'?'b':k),k==='⌫'?'Стереть':k,x,y,160,110,{r:18});g.fillStyle=hv?GOLD2:TXT;g.font='bold 50px '+SANS;g.textAlign='center';g.fillText(k,x+80,y+57)})}
-                                function pAsk(g){g.textAlign='left';g.font='bold 60px '+SERIF;g.fillStyle=gold(g,300,980);spt(g,'ЛИФТ',TW/2,115,16,'center');fline(g,170);
-                                    g.textAlign='center';g.font='bold 46px '+SERIF;g.fillStyle=TXT;g.fillText('Пройти обучение?',TW/2,270);
-                                    g.font='500 26px '+SANS;g.fillStyle=MUT;g.fillText('Тренировочный раунд: всё как в настоящей игре,',TW/2,342);g.fillText('но деньги не списываются.',TW/2,382);
-                                    btn(g,'askY','Пройти',90,480,530,130,{gold:1,r:24});g.fillStyle=DARK;g.font='bold 34px '+SANS;spt(g,'ПРОЙТИ ОБУЧЕНИЕ',355,545,4,'center');
-                                    const hv=btn(g,'askN','Пропустить',660,480,530,130,{r:24});g.fillStyle=hv?GOLD2:TXT;g.font='bold 34px '+SANS;spt(g,'ПРОПУСТИТЬ',925,545,4,'center')}
-                                    function drawLobby(){const k=[pg,lobHov,bet,betStr,walTab,walMeth,walNote,walStr,walBad,lobMsg.t,bal,stats.rounds,stats.best,!!IMG.xrocket,!!IMG.cryptobot].join('|');if(k===tk)return;tk=k;
-                                        const g=TS.g;UIB=[];g.save();g.textBaseline='middle';bgDraw(g);({home:pHome,bet:pBet,prof:pProf,wallet:pWallet,ask:pAsk}[pg]||pHome)(g);g.restore();TS.t.needsUpdate=true}
+const fitSz=(g,t,wt,sz,mx)=>{while(sz>14){g.font=wt+' '+sz+'px '+SANS;if(g.measureText(t).width<=mx)return sz;sz-=2}return sz};
+/* txt: текст по центру строки y; ls - межбуквенный интервал в em (как letter-spacing в макете) */
+const txt=(g,t,x,y,sz,wt,col,al,ls)=>{g.font=wt+' '+sz+'px '+SANS;g.fillStyle=col;g.textAlign=al||'left';if(ls)spt(g,t,x,y,ls*sz,al||'left');else g.fillText(t,x,y)};
+const card=(g,x,y,w,h,r,f)=>{rr(g,x,y,w,h,r);g.fillStyle=f||CARD;g.fill()};
+const ring=(g,x,y,w,h,r)=>{rr(g,x+1,y+1,w-2,h-2,r-1);g.strokeStyle=INK;g.lineWidth=2;g.stroke()}; // inset 0 0 0 2px ink
+/* btn: кнопка = зона для прицела. pri - белая, none - без фона, sel - выбранная (без рамки при наведении), dis - выключена */
+function btn(g,id,lab,x,y,w,h,o){o=o||{};const hv=!o.dis&&lobHov===id;if(!o.dis)UIB.push({id,lab,x,y,w,h});
+const f=o.pri?(hv?'#fff':INK):o.none?null:o.fill||CARD;if(f)card(g,x,y,w,h,o.r||18,f);
+if(hv&&!o.pri&&!o.none&&!o.sel)ring(g,x,y,w,h,o.r||18);return hv}
+function hdrBal(g){txt(g,'Баланс',1200,64,16,500,MUT,'right');txt(g,fmtB(bal),1200,97,34,600,INK,'right',-.02)}
+function hdrBack(g){const hv=btn(g,'back','Назад',72,44,170,50,{none:1});txt(g,'‹ Назад',80,69,18,500,hv?INK:MUT)}
+const hdrTtl=(g,t)=>txt(g,t,80,118,44,700,INK,'left',-.03);
+const betVal=()=>{const v=Math.round(parseFloat(betStr)*100)/100;return isFinite(v)?v:0};
+const betErr=v=>bal<MINB?'Баланс пуст':!(v>=MINB)?'Минимальная ставка '+fmt(MINB):v>bal?'Недостаточно средств':'';
+function icon(g,id,ox,oy){g.save();g.translate(ox,oy);g.strokeStyle=INK;g.fillStyle=INK;g.lineWidth=2;g.lineCap='round';g.lineJoin='round';g.beginPath();
+    if(id==='prof'){g.arc(28,20,9,0,7);g.moveTo(10,48);g.bezierCurveTo(10,38,18,32,28,32);g.bezierCurveTo(38,32,46,38,46,48)}
+    else if(id==='tut'){g.arc(28,28,20,0,7);g.moveTo(22,23);g.bezierCurveTo(22,19,25,17,28,17);g.bezierCurveTo(31,17,34,19,34,22.5);g.bezierCurveTo(34,27.5,28,27.5,28,32);g.stroke();g.beginPath();g.arc(28,40,.8,0,7);g.fill()}
+    else{rr(g,6,14,44,30,6);g.moveTo(6,24);g.lineTo(50,24);g.moveTo(36,35);g.lineTo(44,35)}
+    g.stroke();g.restore()}
+    /* ---- главная ---- */
+    function pHome(g){txt(g,'Лифт',80,81,34,700,INK,'left',-.02);hdrBal(g);
+        if(lobMsg.t)txt(g,lobMsg.t,80,138,20,500,msgCol(lobMsg.c));
+        btn(g,'play','Играть',80,170,1120,190,{pri:1,r:20});txt(g,'Играть',136,265,64,700,BG0,'left',-.03);
+        [['prof','Профиль','Статистика',80],['tut','Обучение','Тренировка без ставки',464],['cash','Касса','Пополнение и вывод',848]].forEach(c=>{const x=c[3],y=400;btn(g,c[0],c[1],x,y,352,260,{r:20});
+        icon(g,c[0],x+36,y+36);txt(g,c[1],x+36,563,30,600,INK,'left',-.02);txt(g,c[2],x+36,601,19,400,MUT);
+        if(c[0]==='cash'){g.font='500 15px '+SANS;const pw=g.measureText('бета').width+26,px=x+324-pw;rr(g,px+.5,y+30.5,pw-1,30,15);g.strokeStyle=LINE;g.lineWidth=1;g.stroke();txt(g,'бета',px+pw/2,y+45.5,15,500,MUT,'center')}})}
+        /* ---- ставка ---- */
+        function pBet(g){hdrBack(g);hdrTtl(g,'Ставка');hdrBal(g);const v=betVal(),err=betErr(v);
+            card(g,80,190,560,140,20);txt(g,'Сумма ставки',112,222,17,500,MUT);const t='$'+(betStr||'0');txt(g,t,112,277,fitSz(g,t,700,64,496),700,INK,'left',-.03);
+            txt(g,err||('Максимальный выигрыш до '+fmtB(v*M[N])),80,358,20,500,err?BAD:MUT);
+            const cw=(560-50)/6;[MINB,.1,1,5,10,'max'].forEach((c,i)=>{const x=80+i*(cw+10),sel=c==='max'?(v===bal&&v>=MINB):v===c,lab=c==='max'?'Макс':'$'+c;
+                btn(g,'ch'+c,lab,x,386,cw,64,{r:14,fill:sel?INK:CARD,sel});txt(g,lab,x+cw/2,418,22,600,sel?BG0:INK,'center')});
+            const ok=!err;g.save();if(!ok)g.globalAlpha=.3;btn(g,'go','Играть',80,474,560,130,{pri:1,r:18,dis:!ok});txt(g,'Играть',360,539,40,600,BG0,'center');g.restore();
+            const kw=(520-24)/3;['1','2','3','4','5','6','7','8','9','.','0','⌫'].forEach((k,i)=>{const x=680+(i%3)*(kw+12),y=190+Math.floor(i/3)*116;
+                btn(g,'k'+(k==='⌫'?'b':k),k==='⌫'?'Стереть':k,x,y,kw,104,{r:18});txt(g,k,x+kw/2,y+52,44,600,INK,'center')})}
+                /* ---- профиль ---- */
+                function tgName(){try{const u=tg.initDataUnsafe.user;return[u.first_name,u.last_name].filter(Boolean).join(' ')}catch(_){return''}}
+                function pProf(g){hdrBack(g);hdrTtl(g,'Профиль');const nm=tgName()||'Игрок',tot=stats.wins+stats.falls,pct=tot?stats.wins/tot:0;
+                    g.beginPath();g.arc(124,234,44,0,7);g.fillStyle=INK;g.fill();txt(g,[...nm][0].toUpperCase(),124,236,36,700,BG0,'center');
+                    txt(g,nm,80,322,fitSz(g,nm,700,40,430),700,INK,'left',-.02);txt(g,'Telegram',80,361,19,400,MUT);
+                    txt(g,'Баланс',80,436,18,500,MUT);txt(g,fmtB(bal),80,489,64,700,INK,'left',-.03);
+                    txt(g,'Успешных раундов',80,592,18,500,MUT);txt(g,Math.round(pct*100)+'%',510,589,28,700,INK,'right');
+                    card(g,80,621,430,10,5,'#3a2326');if(pct>0)card(g,80,621,Math.max(10,430*pct),10,5,OK);
+                    txt(g,'Забрал '+stats.wins,80,652,17,500,MUT);txt(g,'Оборвалось '+stats.falls,510,652,17,500,MUT,'right');
+                    [['Раундов',stats.rounds],['Оборот',fmtC(stats.turnover||0)],['Забрал выигрыш',stats.wins],['Оборвалось',stats.falls],['Макс. выигрыш',fmtC(stats.best)],['Макс. икс','x'+(stats.bestX||0).toFixed(2)],['Лучший этаж',stats.floor]].forEach((r,i)=>{
+                        const top=190+(i?57+(i-1)*73:0),ct=i?top+16:top,h=i?73:57;txt(g,r[0],606,ct+27,22,500,MUT);txt(g,String(r[1]),1200,ct+20,40,600,INK,'right',-.02);g.fillStyle=LINE;g.fillRect(606,top+h-1,594,1)})}
+                        /* ---- касса ---- */
+                        function pWallet(g){hdrBack(g);hdrTtl(g,'Касса');hdrBal(g);const dep=walTab===0;
+                            card(g,80,190,560,72,18);card(g,86+walTab*277,196,271,60,13,INK);
+                            ['Пополнение','Вывод'].forEach((t,i)=>{const x=86+i*277,sel=walTab===i,hv=btn(g,'tab'+i,t,x,196,271,60,{none:1});if(hv&&!sel)ring(g,x,196,271,60,13);txt(g,t,x+135.5,227,22,600,sel?BG0:MUT,'center')});
+                            txt(g,'Способ',80,291,18,500,MUT);card(g,80,310,560,96,20);
+                            [['x','xRocket'],['C','CryptoBot']].forEach((m,i)=>{const x=80+i*280,sel=walMeth===i,hv=btn(g,'m'+i,m[1],x,310,280,96,{none:1});if(sel||hv)ring(g,x,310,280,96,20);
+                            g.beginPath();g.arc(x+46,358,24,0,7);g.fillStyle='#262a31';g.fill();txt(g,m[0],x+46,359,21,700,INK,'center');
+                            txt(g,m[1],x+86,346,25,600,INK);txt(g,'Мин. '+WMIN,x+86,375,16,400,MUT)});
+                            txt(g,'Сумма',80,435,18,500,MUT);card(g,80,454,560,88,20);txt(g,'$'+walStr,112,498,44,700,INK,'left',-.02);txt(g,'мин. '+WMIN,608,498,19,500,MUT,'right');
+                            btn(g,'wgo','Подтвердить',80,558,560,84,{pri:1,r:18});txt(g,dep?'Пополнить':'Вывести',360,600,26,600,BG0,'center');
+                            txt(g,walNote||((dep?'Минимальный депозит - ':'Минимальный вывод - ')+WMIN),360,674,20,500,walNote?(walBad?BAD:INK):MUT,'center');
+                            const kw=(520-24)/3;['1','2','3','4','5','6','7','8','9','.','0','⌫'].forEach((k,i)=>{const x=680+(i%3)*(kw+12),y=190+Math.floor(i/3)*128;
+                                btn(g,'q'+(k==='⌫'?'b':k),k==='⌫'?'Стереть':k,x,y,kw,116,{r:18});txt(g,k,x+kw/2,y+58,44,600,INK,'center')})}
+                                /* ---- вопрос про обучение (открывается плиткой «Обучение») ---- */
+                                function pAsk(g){hdrBack(g);txt(g,'Пройти обучение?',640,259,52,700,INK,'center',-.03);
+                                    txt(g,'Тренировочный раунд: всё как в настоящей игре,',640,327,24,400,MUT,'center');txt(g,'но деньги не списываются.',640,363,24,400,MUT,'center');
+                                    btn(g,'askY','Пройти обучение',80,470,550,120,{pri:1,r:18});txt(g,'Пройти обучение',355,531,30,600,BG0,'center');
+                                    btn(g,'askN','Пропустить',650,470,550,120,{r:18});txt(g,'Пропустить',925,531,30,600,INK,'center')}
+                                    function drawLobby(){const k=[pg,lobHov,bet,betStr,walTab,walMeth,walNote,walStr,walBad,lobMsg.t,lobMsg.c,bal,stats.rounds,stats.wins,stats.falls,stats.best,stats.bestX,stats.floor,stats.turnover].join('|');if(k===tk)return;tk=k;
+                                        const g=TS.g;UIB=[];g.save();g.textBaseline='middle';g.fillStyle=BG0;g.fillRect(0,0,TW,TH);({home:pHome,bet:pBet,prof:pProf,wallet:pWallet,ask:pAsk}[pg]||pHome)(g);g.restore();TS.t.needsUpdate=true}
                                         function uiHit(cx,cy){for(let i=UIB.length-1;i>=0;i--){const b=UIB[i];if(cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h)return b}return null}
                                         function lobAim(){C.getWorldDirection(fw);if(fw.z>-.05)return null;const t=(-8.515-pz)/fw.z;if(t<0||t>7)return null;const hx=px+fw.x*t,hy=camH+fw.y*t;return uiHit((hx+1.7)/3.4*TW,(2.5625-hy)/2.125*TH)}
-                                        /* ввод суммы: keyStr - одна логика для ставки (key) и для кассы (wkey) */
-                                        const keyStr=(s,c)=>{if(c==='b')return s.slice(0,-1);if(c==='.')return(!s.includes('.')&&s.length<7)?(s||'0')+'.':s;if(s.length>=9)return s;const d=s.split('.')[1];if(d!==undefined&&d.length>=2)return s;return s==='0'?c:s+c};
-                                        function key(c){betStr=keyStr(betStr,c)}
+                                        /* ввод суммы (как typeInto в макете): keyStr - одна логика для ставки (key) и кассы (wkey) */
+                                        const keyStr=(s,c)=>{if(c==='b'){const r=s.slice(0,-1);return(s==='0.'||r==='0')?'':r}if(c==='.')return(!s.includes('.')&&s.length<7)?(s||'0')+'.':s;if(s.length>=9)return s;const d=s.split('.')[1];if(d!==undefined&&d.length>=2)return s;return s==='0'?c:s+c};
+                                        function key(c){if(betFresh&&(c==='.'||/^\d$/.test(c)))betStr='';betFresh=false;betStr=keyStr(betStr,c)}
                                         function wkey(c){walStr=keyStr(walStr,c);walNote='';walBad=false}
                                         const walVal=()=>{const v=Math.round(parseFloat(walStr)*100)/100;return isFinite(v)?v:0};
                                         const walErr=(v,dep)=>!(v>=MINB)?'Минимальная сумма - '+fmt(MINB):(!dep&&v>bal)?'Недостаточно средств':'';
