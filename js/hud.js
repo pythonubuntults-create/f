@@ -13,7 +13,7 @@ function hintText(){if(tutOn&&st==='play'&&performance.now()<tipUntil)return PC_
     return step?'Забери выигрыш или подойди к панели, чтобы ехать выше':'Подойди к панели справа от двери'}
     function tvSync(){const on=step===0;tp.visible=tFrame.visible=on;endDeco.forEach(m=>m.visible=!on)} // телевизор только на 0 этаже
     function updUI(){const p=st==='play',lob=st==='lobby',inG=p||st==='busy'||st==='over';
-        $('floor').textContent='Этаж '+step+' из '+N;$('floor').classList.toggle('hide',!inG);$('cash').classList.toggle('hide',!inG);
+        $('floor').innerHTML='<span class="l">Этаж</span><span class="v">'+step+'<i> / '+N+'</i></span>';$('floor').classList.toggle('hide',!inG);$('cash').classList.toggle('hide',!inG);
         const scr=inG||st==='exit';tp.material=scr?tOff:tmat;wp.material=scr?(wallDead?wCrack:wm):wOff;tvSync(); // экраны: в игре телевизор выключен, в лобби выключен экран в лифте
         if(lob){$('press').textContent=lobHov?lobLab:'Выбрать';$('press').disabled=!lobHov;$('press').classList.toggle('ready',!!lobHov)}
         else{$('press').textContent='Нажать кнопку '+Math.min(step+1,N);$('press').disabled=!(p&&canP);$('press').classList.toggle('ready',p&&canP)}

@@ -1,6 +1,6 @@
 /* js/lobby-actions.js - Действия кнопок терминала (uiAct) и тап по терминалу (tapAt) */
 /* экран-терминал: действия кнопок */
-function uiAct(id){sfx.click();hap('light');
+function uiAct(id){pressId=id;pressT=performance.now();tk='';sfx.click();hap('light');
     if(id==='play'){pg='bet';betFresh=true;betStr=String(Math.max(MINB,Math.min(bet,bal)))}
     else if(id==='prof')pg='prof';
     else if(id==='cash'){pg='wallet';walNote='';walStr='';walBad=false}
