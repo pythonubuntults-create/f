@@ -1,4 +1,4 @@
-/* js/corridor.js — Коридор этажа (обои, деревянные панели, золотой молдинг, бра) и освещение */
+/* js/corridor.js - Коридор этажа (обои, деревянные панели, золотой молдинг, бра) и освещение */
 /* ---- материалы стен ---- */
 const wallpaper=cvs(512,512,(g,w,h)=>{g.fillStyle='#d9cfb8';g.fillRect(0,0,w,h);
     for(let x=0;x<w;x+=64){g.fillStyle='#e4dbc5';g.fillRect(x+8,0,48,h);g.fillStyle='rgba(168,128,52,.8)';g.fillRect(x+6,0,2,h);g.fillRect(x+56,0,2,h);
@@ -7,7 +7,7 @@ const wallpaper=cvs(512,512,(g,w,h)=>{g.fillStyle='#d9cfb8';g.fillRect(0,0,w,h);
 const woodTex=base=>cvs(256,256,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<260;i++){g.fillStyle=Math.random()<.5?`rgba(0,0,0,${Math.random()*.14})`:`rgba(255,200,140,${Math.random()*.07})`;g.fillRect(Math.random()*w,0,1+Math.random()*2,h)}});
 const mPaper=mat({map:wallpaper,roughness:.85,metalness:0}),mWoodD=mat({color:0x3b2415,roughness:.55,metalness:.05}),mWoodP=mat({map:woodTex('#5b3a22'),roughness:.4,metalness:.05}),
 mGold=mat({color:0xcaa14c,metalness:.9,roughness:.3}),mCream=mat({color:0xefe7d3,roughness:.8,metalness:0});
-/* pl — плоскость, текстура повторяется каждые 2 м (UV масштабируются под размер) */
+/* pl - плоскость, текстура повторяется каждые 2 м (UV масштабируются под размер) */
 const pl=(w,h,m,x,y,z,ry)=>{const g=new THREE.PlaneGeometry(w,h),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*w/2,u.getY(i)*h/2);const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=ry||0;S.add(o);return o};
 /* ---- коридор: внутри x ±1.95, z от -1.55 (лифт) до -8.55 (телевизор), высота 2.85 ---- */
 box(4,.1,7,cFloor,0,-.05,-5.1);box(4,.1,7,cCeil,0,2.85,-5.1);
@@ -24,6 +24,8 @@ const PG=(7-6*.95)/7,PS=.95+PG;
 /* торцевая стена (телевизор закрывает середину) */
 box(3.9,1,.025,mWoodD,0,.5,-8.5375);box(3.9,.14,.05,mWoodD,0,.07,-8.525);box(3.9,.15,.1,mCream,0,2.775,-8.5);
 [-1,1].forEach(s=>box(.175,.06,.06,mGold,s*1.8625,1.02,-8.52));
+/* на этажах выше 0 телевизора нет: на его месте молдинг и панели (показываются через tvSync) */
+const endDeco=[box(3.55,.06,.06,mGold,0,1.02,-8.52)];for(let i=0;i<3;i++)endDeco.push(box(1.1,.62,.02,mWoodP,(i-1)*1.25,.56,-8.515));endDeco.forEach(m=>m.visible=false);
 /* бра на стенах: светящийся плафон + мягкое пятно света на обоях (без реальных источников света) */
 const mLampG=new THREE.MeshBasicMaterial({color:0xffe3ae});
 const glowT=cvs(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128)});

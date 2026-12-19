@@ -1,9 +1,9 @@
-/* js/loop.js — Главный цикл loop(): движение, прицел, двери, свет, пыль, камера, рендер */
+/* js/loop.js - Главный цикл loop(): движение, прицел, двери, свет, пыль, камера, рендер */
 /* ---- цикл ---- */
 let last=performance.now(),lastH=0;
 function loop(now){requestAnimationFrame(loop);const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;let bob=0;fA+=raw;fN++;if(fA>1.5){const f=fN/fA;if(now>4000&&raw<.5){if(f<42&&pr>.75){pr=Math.max(.75,pr-.25);R.setPixelRatio(pr);fit()}else if(f>57&&pr<prMax){pr=Math.min(prMax,pr+.25);R.setPixelRatio(pr);fit()}}fA=fN=0}
 if((st==='play'||st==='busy'||st==='lobby')&&!fall&&!crash){let ix=jx+(K.d?1:0)-(K.a?1:0),iy=jy+(K.s?1:0)-(K.w?1:0);const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
-const c=Math.cos(yaw),s=Math.sin(yaw),op=doorP>.85,ok=(x,z)=>(Math.abs(x)<=1.25&&z>=-1.25&&z<=1.25)||(op&&Math.abs(x)<=.5&&z<-1.25&&z>=-1.7)||(Math.abs(x)<=1.8&&z<-1.7&&z>=-8.2);
+const c=Math.cos(yaw),s=Math.sin(yaw),op=doorP>.85&&st!=='busy',ok=(x,z)=>(Math.abs(x)<=1.25&&z>=-1.25&&z<=1.25)||(op&&Math.abs(x)<=.5&&z<-1.25&&z>=-1.7)||(Math.abs(x)<=1.8&&z<-1.7&&z>=-8.2);
 const nx=px+(ix*c+iy*s)*1.8*dt,nz=pz+(-ix*s+iy*c)*1.8*dt;if(ok(nx,pz))px=nx;if(ok(px,nz))pz=nz;if(l>.08)bob=Math.abs(Math.sin(now/170))*.025}
 if(st==='lobby'){const b=lobAim(),a=b?b.id:'';if(a!==lobHov){lobHov=a;lobLab=b?b.lab:'';if(a&&now-lastAimH>400){lastAimH=now;hap('light')}drawLobby();updUI()}}
 if(st==='play'){const a=aim();if(a!==canP){canP=a;if(a&&now-lastAimH>400){lastAimH=now;hap('light')}updUI()}}
@@ -13,6 +13,7 @@ if(sa){const[tx,tz]=arrowTarget(),dx=tx-px,dz=tz-pz;if(Math.hypot(dx,dz)>.12){co
     if(arFresh){arAng=ang;arFresh=false}else{let d=ang-arAng;d=Math.atan2(Math.sin(d),Math.cos(d));arAng+=d*Math.min(1,dt*10)}
     if(Math.abs(arAng-lastAng)>.01){lastAng=arAng;$('arrow').style.transform=`rotate(${arAng}rad)`}}}
     yaw+=((K.arrowleft?1:0)-(K.arrowright?1:0))*1.8*dt;pitch=clamp(pitch+((K.arrowup?1:0)-(K.arrowdown?1:0))*1.5*dt,-1.2,1.2);
+    if(softLook){const f=v=>Math.abs(v)<.12?0:v-Math.sign(v)*.12;yaw-=f(smx)*2.4*dt;pitch=clamp(pitch-f(smy)*1.6*dt,-1.2,1.2)}
     doorP+=Math.sign(doorT-doorP)*Math.min(Math.abs(doorT-doorP),dt*doorSpd);dL.position.x=-(.3+.6*doorP);dR.position.x=.3+.6*doorP;
     if(flick)lightK=Math.random()<.45?.08:1;
     if(lightK!==lK){lK=lightK;lamp.intensity=1.5*lK;lampM.color.setScalar(.12+.88*lK);pm.color.setScalar(.2+.8*lK);dm.color.setScalar(.2+.8*lK);wm.color.setScalar(.2+.8*lK);ML.forEach(m=>m.envMapIntensity=.08+.92*lK)}
