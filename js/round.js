@@ -1,5 +1,5 @@
 /* js/round.js - Жизненный цикл раунда: resetLift, startRound, toLobby, cashOut, cancelRound */
-function resetLift(){Object.keys(SND).forEach(n=>sStop(n));dustT=0;dustK=0;dMat.opacity=0;S.fog.density=0;dust.visible=false;doorSpd=1.1;step=0;mult=1;roll=0;camH=1.65;crash=0;lightK=1;flick=0;ride=0;fall=0;shake=0;red.intensity=0;doorP=1;doorT=1;canP=false;disp(0,'');sign(0);tvSync()}
+function resetLift(){Object.keys(SND).forEach(n=>sStop(n));dustT=0;dustK=0;dMat.opacity=0;S.fog.density=0;dust.visible=false;doorSpd=1.1;step=0;mult=1;roll=0;camH=1.65;crash=0;lightK=1;flick=0;ride=0;fall=0;shake=0;red.intensity=0;doorP=1;doorT=1;canP=false;disp(0,'');sign(0);tvSync();wallDead=false}
 async function startRound(pr){if(st!=='lobby')return;practice=!!pr;st='enter';lobHov='';au();sUnlock();sfx.click();hap('medium');
     if(practice){rbet=bet;bet=10;tutOn=true}else{setBal(bal-bet);stats.rounds++;saveStats();tutOn=false}
     lobMsg={t:'',c:GOLD2};updUI();fade('#000',1,.5);await wait(550);resetLift();px=0;pz=.8;yaw=0;pitch=0;st='play';tipUntil=practice&&isPC?performance.now()+18000:0;updUI();fade('#000',0,.8);try{tg.enableClosingConfirmation()}catch(_){}}
