@@ -27,7 +27,10 @@ button{font:600 20px/1 var(--sans);color:var(--ink);border:0;border-radius:18px;
 button:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--ink)}
 button:active:not(:disabled){transform:scale(.985)}
 button:disabled{opacity:.3}
-#press{background:var(--ink);color:var(--bg);font-size:22px;min-width:200px;padding:22px 26px}
+#acts button{width:220px;height:76px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+#acts b{font:600 20px/1 var(--sans)}
+#acts s{text-decoration:none;font:500 15px/1 var(--sans);color:var(--mut)}
+#press{background:var(--ink);color:var(--bg)}
 #press:hover:not(:disabled){background:#fff;box-shadow:none}
 #press.ready{box-shadow:0 0 0 4px rgba(242,243,245,.22)}
 #cash{background:var(--card);color:var(--ink)}

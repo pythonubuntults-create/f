@@ -16,3 +16,12 @@ let bal=1000,bet=10;const BETS=[1,5,10,25,100],fmt=n=>'$'+n.toFixed(2);
 function setBal(v){bal=Math.round(v*100)/100;$('bal').innerHTML='<span class="l">Баланс</span><span class="v">'+(typeof fmtB==='function'?fmtB(bal):fmt(bal))+'</span>';try{localStorage.setItem('lift_bal',bal)}catch(_){}try{tg.CloudStorage.setItem('lift_bal',String(bal))}catch(_){}try{drawLobby()}catch(_){}}
 try{const s=localStorage.getItem('lift_bal');if(s)bal=+s}catch(_){}
 try{tg.CloudStorage.getItem('lift_bal',(e,v)=>{if(!e&&v)setBal(+v)})}catch(_){}
+
+/* ---- настройки: скорость лифта (1 = как задумано) и выбранный режим игры ---- */
+const spd={open:1,run:1,ding:1,falls:1};
+try{Object.assign(spd,JSON.parse(localStorage.getItem('lift_spd')||'{}'))}catch(_){}
+try{tg.CloudStorage.getItem('lift_spd',(e,v)=>{if(!e&&v)try{Object.assign(spd,JSON.parse(v));try{drawLobby()}catch(_){}}catch(_){}})}catch(_){}
+const saveSpd=()=>{const j=JSON.stringify(spd);try{localStorage.setItem('lift_spd',j)}catch(_){}try{tg.CloudStorage.setItem('lift_spd',j)}catch(_){}};
+try{const m=+localStorage.getItem('lift_mode');if(m>=0&&m<MODES.length)setMode(m|0)}catch(_){}
+try{tg.CloudStorage.getItem('lift_mode',(e,v)=>{const m=+v;if(!e&&v&&m>=0&&m<MODES.length){setMode(m|0);try{applyWear(mode)}catch(_){}try{drawLobby()}catch(_){}}})}catch(_){}
+const saveMode=()=>{try{localStorage.setItem('lift_mode',mode)}catch(_){}try{tg.CloudStorage.setItem('lift_mode',String(mode))}catch(_){}};
