@@ -16,7 +16,7 @@ if(sa){const[tx,tz]=arrowTarget(),dx=tx-px,dz=tz-pz;if(Math.hypot(dx,dz)>.12){co
     yaw+=((K.arrowleft?1:0)-(K.arrowright?1:0))*1.8*dt;pitch=clamp(pitch+((K.arrowup?1:0)-(K.arrowdown?1:0))*1.5*dt,-1.2,1.2);
     doorP+=Math.sign(doorT-doorP)*Math.min(Math.abs(doorT-doorP),dt*doorSpd);dL.position.x=-(.3+.6*doorP);dR.position.x=.3+.6*doorP;
     if(flick)lightK=Math.random()<.45?.08:1;
-    if(lightK!==lK){lK=lightK;lamp.intensity=1.5*lK;lampM.color.setScalar(.12+.88*lK);pm.color.setScalar(.2+.8*lK);dm.color.setScalar(.2+.8*lK);wm.color.setScalar(.2+.8*lK);ML.forEach(m=>m.envMapIntensity=.08+.92*lK)}
+    wearTick(now);const lkE=lightK*wearDip*wearBase;if(lkE!==lK){lK=lkE;lamp.intensity=1.5*lK;lampM.color.setScalar(.12+.88*lK);pm.color.setScalar(.2+.8*lK);dm.color.setScalar(.2+.8*lK);wm.color.setScalar(.2+.8*lK);ML.forEach(m=>m.envMapIntensity=.08+.92*lK)}
     if(dustK>.005||dustT){dustK+=(dustT-dustK)*Math.min(1,dt*2.5);dMat.opacity=dustK*.75;S.fog.density=dustK*.38;
         if(dustK>.01){const dm2=Math.max(0,1-dt*.9);for(let i=0;i<DN;i++){const j=i*3;dPos[j]+=dVel[j]*dt;dPos[j+1]+=dVel[j+1]*dt;dPos[j+2]+=dVel[j+2]*dt;dVel[j]=dVel[j]*dm2+(Math.random()-.5)*.6*dt;dVel[j+2]=dVel[j+2]*dm2+(Math.random()-.5)*.6*dt;if(dPos[j+1]>2.6)dPos[j+1]-=2.6}dGeo.attributes.position.needsUpdate=true}
         dust.visible=dustK>.01}

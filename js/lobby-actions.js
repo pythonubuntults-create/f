@@ -6,6 +6,10 @@ function uiAct(id){pressId=id;pressT=performance.now();tk='';sfx.click();hap('li
     else if(id==='cash'){pg='wallet';walNote='';walStr='';walBad=false}
     else if(id==='tut')pg='ask';
     else if(id==='back')pg='home';
+    else if(id==='set')pg='set';
+    else if(/^s[mp]\d$/.test(id)){const k=SPK[+id[2]],j=spIdx(k)+(id[1]==='p'?1:-1);spd[k]=SPS[Math.max(0,Math.min(SPS.length-1,j))];saveSpd()} // шаг скорости - и плюс
+    else if(id==='srst'){SPK.forEach(k=>spd[k]=1);saveSpd()}
+    else if(/^md\d$/.test(id)){const i=+id[2];if(i!==mode){setMode(i);saveMode();applyWear(i)}}
     else if(id==='go'){const v=betVal();if(bal<MINB||betErr(v))return;bet=v;pg='home';startRound(false)}
     else if(id==='refill'){setBal(bal+1000)}
     else if(id==='chmax'){betStr=String(bal);betFresh=true}

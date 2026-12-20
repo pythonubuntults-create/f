@@ -11,13 +11,14 @@ function hintText(){if(tutOn&&st==='play'&&performance.now()<tipUntil)return PC_
     if(canP)return'Нажми «Нажать кнопку»';
     if(Math.hypot(px-1.5,pz+.8)<1.6)return'Наведи точку на светящуюся кнопку';
     return step?'Забери выигрыш или подойди к панели, чтобы ехать выше':'Подойди к панели справа от двери'}
-    function tvSync(){const on=step===0;tp.visible=tFrame.visible=on;endDeco.forEach(m=>m.visible=!on)} // телевизор только на 0 этаже
+    function btnTxt(id,main,sub){const e=$(id),h='<b>'+main+'</b>'+(sub?'<s>'+sub+'</s>':'');if(e._h!==h){e._h=h;e.innerHTML=h}} // надпись фиксированная, сумма - второй строкой
+    function tvSync(){const on=step===0;tp.visible=tFrame.visible=on;endDeco.forEach(m=>m.visible=!on);sp.visible=!on} // телевизор только на 0 этаже
     function updUI(){const p=st==='play',lob=st==='lobby',inG=p||st==='busy'||st==='over';
         $('floor').innerHTML='<span class="l">Этаж</span><span class="v">'+step+'<i> / '+N+'</i></span>';$('floor').classList.toggle('hide',!inG);$('cash').classList.toggle('hide',!inG);
         const scr=inG||st==='exit';tp.material=scr?tOff:tmat;wp.material=scr?(wallDead?wCrack:wm):wOff;tvSync(); // экраны: в игре телевизор выключен, в лобби выключен экран в лифте
-        if(lob){$('press').textContent=lobHov?lobLab:'Выбрать';$('press').disabled=!lobHov;$('press').classList.toggle('ready',!!lobHov)}
-        else{$('press').textContent='Нажать кнопку '+Math.min(step+1,N);$('press').disabled=!(p&&canP);$('press').classList.toggle('ready',p&&canP)}
+        if(lob){btnTxt('press','Выбрать');$('press').disabled=!lobHov;$('press').classList.toggle('ready',!!lobHov)}
+        else{btnTxt('press','Нажать кнопку');$('press').disabled=!(p&&canP);$('press').classList.toggle('ready',p&&canP)}
         $('press').classList.toggle('hide',st==='enter'||st==='exit');
-        $('cash').disabled=!p;$('cash').textContent=step?'Забрать '+fmt(bet*mult):practice?'Выйти из обучения':'Отменить ставку';$('cash').classList.toggle('cancel',!step);$('cross').classList.toggle('on',lob?!!lobHov:canP);
+        $('cash').disabled=!p;btnTxt('cash',step?'Забрать':'Отменить',step?fmt(bet*mult):'');$('cash').classList.toggle('cancel',!step);$('cross').classList.toggle('on',lob?!!lobHov:canP);
         drawPanel(st==='busy'?2:canP?1:0);drawWall()}
         function fade(c,o,t){const f=$('fade');f.style.transition='opacity '+t+'s';f.style.background=c;f.style.opacity=o}
