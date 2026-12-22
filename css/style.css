@@ -9,12 +9,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(242,243,245,.7);pointer-events:none}
 #fade{position:absolute;inset:0;z-index:4;background:#000;opacity:0;pointer-events:none}
 /* плашки: баланс, этаж */
-.pill{background:var(--card);border-radius:14px;padding:9px 15px}
-.pill .l{display:block;font:500 12px/1 var(--sans);color:var(--mut)}
-.pill .v{display:block;margin-top:6px;font:600 22px/1 var(--sans);letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.pill{background:var(--card);border-radius:12px;padding:7px 12px}
+.pill .l{display:block;font:400 11px/1 var(--sans);color:var(--mut)}
+.pill .v{display:block;margin-top:5px;font:500 18px/1 var(--sans);letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
 .pill .v i{font-style:normal;font-weight:500;color:var(--mut)}
 #hud{position:absolute;z-index:6;top:calc(var(--tg-content-safe-area-inset-top,0px) + 10px);left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
-#hint{position:absolute;z-index:6;left:50%;bottom:26px;transform:translateX(-50%);max-width:56%;white-space:pre-line;text-align:center;font:500 18px/1.35 var(--sans);color:var(--ink);background:var(--card);border-radius:16px;padding:12px 20px;pointer-events:none}
+#hint{position:absolute;z-index:6;left:50%;bottom:26px;transform:translateX(-50%);max-width:48%;white-space:pre-line;text-align:center;font:400 14px/1.4 var(--sans);color:var(--ink);background:var(--card);border-radius:12px;padding:8px 14px;pointer-events:none}
 #arrow{position:absolute;z-index:6;left:50%;bottom:130px;margin-left:-18px;width:36px;height:36px;pointer-events:none;opacity:.5;filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
 #arrow svg{display:block;width:100%;height:100%}
 #cross.on{background:var(--ok);box-shadow:0 0 10px var(--ok);transform:scale(1.8)}
@@ -23,13 +23,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 #knob{position:absolute;left:35px;top:35px;width:60px;height:60px;border-radius:50%;background:var(--ink);opacity:.9}
 #acts{position:absolute;z-index:3;right:30px;bottom:24px;display:flex;flex-direction:column;gap:12px;align-items:flex-end}
 /* кнопки как в макете: карточка, белая основная, рамка при наведении, сжатие при нажатии, выключенная .3 */
-button{font:600 20px/1 var(--sans);color:var(--ink);border:0;border-radius:18px;padding:18px 26px;background:var(--card);transition:background .15s,transform .1s,box-shadow .15s}
+button{font:500 17px/1 var(--sans);color:var(--ink);border:0;border-radius:16px;padding:14px 22px;background:var(--card);transition:background .15s,transform .1s,box-shadow .15s}
 button:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--ink)}
 button:active:not(:disabled){transform:scale(.985)}
 button:disabled{opacity:.3}
-#acts button{width:220px;height:76px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
-#acts b{font:600 20px/1 var(--sans)}
-#acts s{text-decoration:none;font:500 15px/1 var(--sans);color:var(--mut)}
+#acts button{width:200px;height:62px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+#acts b{font:500 17px/1 var(--sans)}
+#acts s{text-decoration:none;font:400 13px/1 var(--sans);color:var(--mut)}
 #press{background:var(--ink);color:var(--bg)}
 #press:hover:not(:disabled){background:#fff;box-shadow:none}
 #press.ready{box-shadow:0 0 0 4px rgba(242,243,245,.22)}
@@ -43,3 +43,11 @@ button:disabled{opacity:.3}
 .hr{display:flex;gap:8px;align-items:flex-start}
 #fs{pointer-events:auto;padding:12px;border-radius:14px;line-height:0;background:var(--card)}
 #fs svg{width:20px;height:20px}
+/* обучение: карточка с текстом и кнопками */
+#tut{position:absolute;z-index:7;left:50%;bottom:22px;transform:translateX(-50%);width:min(520px,48%);background:var(--card);border-radius:14px;padding:12px 14px;pointer-events:auto}
+#tp{font:400 11px/1 var(--sans);color:var(--mut);margin-bottom:7px}
+#tc{font:400 14px/1.4 var(--sans);color:var(--ink)}
+#tut .tr{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+#tut button{font:500 14px/1 var(--sans);padding:10px 16px;border-radius:12px;background:#262a31}
+#tnext{background:var(--ink)!important;color:var(--bg)}
+#ava{position:absolute;z-index:2;border-radius:50%;object-fit:cover;pointer-events:none}

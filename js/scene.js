@@ -1,13 +1,14 @@
 /* js/scene.js — three.js: рендерер, сцена, камера, текстуры, материалы, кабина лифта */
 /* ---- сцена ---- */
-const prMax=Math.min(devicePixelRatio||1,1.5);let pr=prMax,fA=0,fN=0,lK=-1,lastHint='',lastAng=9,arShow=null,lastAimH=0;
+const prMax=Math.min(devicePixelRatio||1,2);let pr=prMax,fA=0,fN=0,lK=-1,lastHint='',lastAng=9,arShow=null,lastAimH=0;
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(pr);R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;
+const AF=(()=>{try{return Math.min(8,R.capabilities.getMaxAnisotropy())}catch(_){return 4}})(); // анизотропия: экраны не мылятся под углом
 const cv=R.domElement;$('app').prepend(cv);
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(72,2,.03,40);C.rotation.order='YXZ';S.background=new THREE.Color(0);
 try{const e=new THREE.Scene(),bm=c=>new THREE.MeshBasicMaterial({color:c,side:THREE.BackSide});e.add(new THREE.Mesh(new THREE.BoxGeometry(20,10,20),bm(0x3a414c)));
 const l=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshBasicMaterial({color:0xffffff}));l.rotation.x=Math.PI/2;l.position.y=4.5;e.add(l);
 S.environment=new THREE.PMREMGenerator(R).fromScene(e,.04).texture}catch(_){}
-const live=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=2;return{g:c.getContext('2d'),t}};
+const live=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=AF;return{g:c.getContext('2d'),t}};
 const cvs=(w,h,fn,rep)=>{const o=live(w,h);fn(o.g,w,h);if(rep){o.t.wrapS=o.t.wrapT=THREE.RepeatWrapping;o.t.repeat.set(rep[0],rep[1])}return o.t};
 const brushed=(base,mode)=>cvs(512,512,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<2600;i++){g.fillStyle=Math.random()<.5?`rgba(255,255,255,${Math.random()*.07})`:`rgba(0,0,0,${Math.random()*.07})`;g.fillRect(Math.random()*w,Math.random()*h,1,30+Math.random()*220)}
 if(mode===1)for(const x of[0,171,341]){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x,0,3,h);g.fillStyle='rgba(255,255,255,.2)';g.fillRect(x+3,0,1,h)}
