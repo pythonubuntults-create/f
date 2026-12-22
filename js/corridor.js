@@ -32,8 +32,8 @@ const glowT=cvs(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.a
 const mGlow=new THREE.MeshBasicMaterial({map:glowT,color:0xffbf6a,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false});
 [-3,-5.2,-7.4].forEach(z=>[-1,1].forEach(s=>{box(.03,.34,.14,mGold,s*1.93,1.8,z);box(.07,.2,.07,mLampG,s*1.89,1.82,z);
     const o=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.5),mGlow);o.position.set(s*1.944,1.82,z);o.rotation.y=s>0?-Math.PI/2:Math.PI/2;S.add(o)}));
-/* знак этажа на торцевой стене: показывается на этажах выше 0 вместо телевизора (tvSync) */
-const sp=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.6),sm);sp.position.set(0,1.6,-8.47);sp.visible=false;S.add(sp);
+/* знак этажа на левой стене (виден всегда: в лобби «0») */
+const sp=new THREE.Mesh(new THREE.PlaneGeometry(.7,.7),sm);sp.position.set(-1.935,1.7,-4.1);sp.rotation.y=Math.PI/2;S.add(sp);
 const stripM=new THREE.MeshBasicMaterial({color:0xffffff});[-3,-5.2,-7.4].forEach(z=>box(.6,.03,1.6,stripM,0,2.79,z));
 /* свет */
 const lamp=new THREE.PointLight(0xfff0dc,1.5,9,2),red=new THREE.PointLight(0xff2020,0,8,2),cl=new THREE.PointLight(0xe8f0ff,1.1,14,2);
